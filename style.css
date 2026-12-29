@@ -340,10 +340,25 @@ body {
   transition: width 0.08s linear;
 }
 
+.health-fill {
+  background: linear-gradient(90deg, #ef4444, #22c55e);
+}
+
 .clues-count {
   font-size: 0.85rem;
   color: #fde047;
   font-weight: 700;
+}
+
+.timer-count {
+  font-size: 0.85rem;
+  color: #e0f2fe;
+  font-weight: 700;
+  min-width: 72px;
+}
+
+.timer-count.low {
+  color: #fca5a5;
 }
 
 .inv-desc {

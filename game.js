@@ -13,7 +13,17 @@
   const selectedLevelLabel = document.getElementById("selectedLevelLabel");
   const hudLevelText = document.getElementById("hudLevelText");
   const energyFill = document.getElementById("energyFill");
+  const healthFill = document.getElementById("healthFill");
+  const timerDisplay = document.getElementById("timerDisplay");
   const cluesCounter = document.getElementById("cluesCounter");
+  const pauseModal = document.getElementById("pauseModal");
+  const resumeBtn = document.getElementById("resumeBtn");
+  const pauseTitleBtn = document.getElementById("pauseTitleBtn");
+  const loseModal = document.getElementById("loseModal");
+  const loseTitle = document.getElementById("loseTitle");
+  const loseSummary = document.getElementById("loseSummary");
+  const retryLevelBtn = document.getElementById("retryLevelBtn");
+  const loseTitleBtn = document.getElementById("loseTitleBtn");
   const investigationModal = document.getElementById("investigationModal");
   const invTitle = document.getElementById("invTitle");
   const invDesc = document.getElementById("invDesc");
@@ -283,13 +293,35 @@
     return LEVEL_MAPS[selectedLevel] || LEVEL_MAPS[1];
   }
 
+  const LEVEL_TIME_LIMITS = {
+    1: 60,
+    2: 75,
+    3: 80,
+    4: 85,
+    5: 90,
+    6: 110,
+  };
+
+  let timeRemaining = 60;
+  let isPaused = false;
+  let isGameOver = false;
+
   // Keyboard input state
   const keys = new Set();
   window.addEventListener("keydown", (e) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       if (screenState === "playing") e.preventDefault();
     }
-    if (e.code === "KeyE" && screenState === "playing" && investigationModal.classList.contains("hidden")) {
+    if ((e.code === "KeyP" || e.code === "Escape") && screenState === "playing" && !isGameOver) {
+      togglePause();
+    }
+    if (
+      e.code === "KeyE" &&
+      screenState === "playing" &&
+      !isPaused &&
+      !isGameOver &&
+      investigationModal.classList.contains("hidden")
+    ) {
       tryInvestigateNearby();
     }
     keys.add(e.code);
@@ -308,7 +340,21 @@
     facing: 1, // 1 = right, -1 = left
     isMoving: false,
     animTime: 0,
+    health: 100,
+    maxHealth: 100,
+    invulnTimer: 0,
   };
+
+  // Contaminated zones & moving environmental hazards
+  const contaminatedZones = [
+    { x: 240, y: 455, r: 34 },
+    { x: 640, y: 410, r: 32 },
+  ];
+
+  const movingHazards = [
+    { x: 180, y: 390, r: 16, vx: 85, vy: 0 },
+    { x: 700, y: 485, r: 16, vx: -95, vy: 0 },
+  ];
 
   const BOUNDS = {
     minX: 28,
@@ -357,12 +403,58 @@
     }
   }
 
+  function togglePause() {
+    isPaused = !isPaused;
+    pauseModal.classList.toggle("hidden", !isPaused);
+    statusText.textContent = isPaused ? "Status: Paused" : `Status: Playing Level ${selectedLevel}`;
+  }
+
+  function triggerLose(reason) {
+    isGameOver = true;
+    loseTitle.textContent = reason === "health" ? "Safety Compromised!" : "Time's Up!";
+    loseSummary.textContent =
+      reason === "health"
+        ? "Too much exposure to toxic hazards. Retreat and try again!"
+        : "Pollution spread before the investigation could be completed.";
+    investigationModal.classList.add("hidden");
+    pauseModal.classList.add("hidden");
+    loseModal.classList.remove("hidden");
+    statusText.textContent = "Status: Mission Failed";
+  }
+
+  resumeBtn.addEventListener("click", togglePause);
+  pauseTitleBtn.addEventListener("click", () => {
+    isPaused = false;
+    pauseModal.classList.add("hidden");
+    backToTitleBtn.click();
+  });
+
+  retryLevelBtn.addEventListener("click", () => {
+    loseModal.classList.add("hidden");
+    resetLevelProgress();
+    statusText.textContent = `Status: Playing Level ${selectedLevel}`;
+  });
+
+  loseTitleBtn.addEventListener("click", () => {
+    loseModal.classList.add("hidden");
+    backToTitleBtn.click();
+  });
+
   function resetLevelProgress() {
     const map = getActiveMap();
     for (const s of map.suspectSpots) {
       s.revealed = false;
       s.investigated = false;
     }
+    player.x = width / 2;
+    player.y = 430;
+    player.health = player.maxHealth;
+    player.invulnTimer = 0;
+    timeRemaining = LEVEL_TIME_LIMITS[selectedLevel] || 60;
+    isPaused = false;
+    isGameOver = false;
+    pauseModal.classList.add("hidden");
+    loseModal.classList.add("hidden");
     scanner.energy = scanner.maxEnergy;
     scanner.active = false;
     updateScannerHud();
@@ -372,6 +464,11 @@
   function updateScannerHud() {
     const pct = Math.max(0, Math.min(100, (scanner.energy / scanner.maxEnergy) * 100));
     energyFill.style.width = `${pct}%`;
+    const hpPct = Math.max(0, Math.min(100, (player.health / player.maxHealth) * 100));
+    healthFill.style.width = `${hpPct}%`;
+    const secs = Math.max(0, Math.ceil(timeRemaining));
+    timerDisplay.textContent = `Time: ${secs}s`;
+    timerDisplay.classList.toggle("low", secs <= 15);
     const targets = getActiveMap().suspectSpots.filter((s) => !s.isDecoy);
     const investigatedCount = targets.filter((s) => s.investigated).length;
     cluesCounter.textContent = `Sources: ${investigatedCount}/${targets.length}`;
@@ -1046,8 +1143,57 @@
     }
   }
 
+  function updateHazardsAndCollisions(dt) {
+    if (player.invulnTimer > 0) {
+      player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    }
+
+    // Move environmental hazards
+    for (const h of movingHazards) {
+      h.x += h.vx * dt;
+      if (h.x < 40 || h.x > width - 40) h.vx *= -1;
+    }
+
+    if (player.invulnTimer > 0) return;
+
+    // Check contaminated zones
+    for (const z of contaminatedZones) {
+      if (Math.hypot(player.x - z.x, player.y - z.y) < z.r + 12) {
+        player.health = Math.max(0, player.health - 18);
+        player.invulnTimer = 1.2;
+        updateScannerHud();
+        return;
+      }
+    }
+
+    // Check moving hazards
+    for (const h of movingHazards) {
+      if (Math.hypot(player.x - h.x, (player.y - 20) - h.y) < h.r + 16) {
+        player.health = Math.max(0, player.health - 22);
+        player.invulnTimer = 1.2;
+        updateScannerHud();
+        return;
+      }
+    }
+    if (player.health <= 0 && !isGameOver) {
+      triggerLose("health");
+    }
+  }
+
+  function updateTimer(dt) {
+    timeRemaining = Math.max(0, timeRemaining - dt);
+    updateScannerHud();
+    if (timeRemaining <= 0 && !isGameOver) {
+      triggerLose("time");
+    }
+  }
+
   function update(dt) {
     windDir = Math.sin(performance.now() * 0.00045);
+
+    if (screenState === "playing" && (isPaused || isGameOver)) {
+      return;
+    }
     for (const c of clouds) {
       c.x += c.speed * dt;
       if (c.x - 80 > width) c.x = -120;
@@ -1066,15 +1212,45 @@
       if (p.y < 180) p.y = height + 10;
     }
 
-    if (screenState === "playing") {
+    if (screenState === "playing" && !isPaused && !isGameOver) {
       updatePlayer(dt);
       updateScanner(dt);
       updateVehicles(dt);
+      updateHazardsAndCollisions(dt);
+      updateTimer(dt);
       updateTutorial();
     }
   }
 
+  function drawHazards(time) {
+    // Contaminated zones
+    for (const z of contaminatedZones) {
+      const pulse = 1 + Math.sin(time * 3) * 0.06;
+      ctx.fillStyle = "rgba(132, 204, 22, 0.28)";
+      ctx.strokeStyle = "rgba(163, 230, 53, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(z.x, z.y, z.r * pulse, z.r * 0.55 * pulse, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Moving environmental hazards (toxic gas clouds)
+    for (const h of movingHazards) {
+      ctx.fillStyle = "rgba(168, 85, 247, 0.45)";
+      ctx.strokeStyle = "rgba(216, 180, 254, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
   function drawPlayer() {
+    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 10) % 2 === 0) {
+      return; // Blink during invulnerability frames
+    }
     const walkSwing = player.isMoving ? Math.sin(player.animTime) * 7 : 0;
     const bob = player.isMoving
       ? Math.abs(Math.sin(player.animTime)) * 3
@@ -1197,6 +1373,7 @@
     drawParticles();
 
     if (screenState === "playing") {
+      drawHazards(time);
       drawTrails(map.trails, time);
       drawSuspectSpots(map.suspectSpots, time);
       drawScanner();

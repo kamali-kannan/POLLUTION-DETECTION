@@ -187,16 +187,51 @@
         </div>
       </section>
 
+      <!-- Pause Overlay -->
+      <section id="pauseModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <div class="modal-card">
+          <span class="story-badge">Game Paused</span>
+          <h2 id="pauseTitle">Investigation Paused</h2>
+          <p class="inv-desc">Take a breather. The timer is paused.</p>
+          <div class="story-actions">
+            <button id="resumeBtn" class="btn btn-primary" type="button">Resume</button>
+            <button id="pauseTitleBtn" class="btn btn-secondary" type="button">Title Screen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lose / Time's Up Screen -->
+      <section id="loseModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="loseTitle">
+        <div class="modal-card">
+          <span class="story-badge">Mission Failed</span>
+          <h2 id="loseTitle">Time's Up!</h2>
+          <p id="loseSummary" class="inv-desc">
+            Pollution spread before the investigation could be completed.
+          </p>
+          <div class="story-actions">
+            <button id="retryLevelBtn" class="btn btn-primary" type="button">Retry Level</button>
+            <button id="loseTitleBtn" class="btn btn-secondary" type="button">Title Screen</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Minimal In-Game Top Bar -->
       <div id="gameHud" class="game-hud hidden">
         <span id="hudLevelText">Level 1 &mdash; Riverside Park</span>
         <div class="hud-stats">
+          <div class="energy-wrap" title="Detective Safety / Health">
+            <span class="energy-label">Safety</span>
+            <div class="energy-meter">
+              <div id="healthFill" class="energy-fill health-fill"></div>
+            </div>
+          </div>
           <div class="energy-wrap" title="Hold SPACE to scan">
             <span class="energy-label">Scanner</span>
             <div class="energy-meter">
               <div id="energyFill" class="energy-fill"></div>
             </div>
           </div>
+          <span id="timerDisplay" class="timer-count">Time: 60s</span>
           <span id="cluesCounter" class="clues-count">Clues: 0/3</span>
         </div>
         <div class="hud-actions">
