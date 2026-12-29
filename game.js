@@ -215,30 +215,31 @@
       ],
     },
     5: {
-      name: "Toxic Wasteland",
-      skyTop: "#451a03",
-      skyMid: "#92400e",
-      skyBot: "#fde68a",
-      ground: "#3b2314",
-      riverX: 600,
+      name: "Contaminated River",
+      skyTop: "#1e3a5f",
+      skyMid: "#3b6978",
+      skyBot: "#a7f3d0",
+      ground: "#1e3a2f",
+      riverX: 430,
       roads: [
-        { x: 0, y: 425, w: 900, h: 34 },
-        { x: 160, y: 335, w: 36, h: 205 },
+        { x: 0, y: 465, w: 900, h: 30 },
       ],
       factories: [
-        { x: 240, y: 260, w: 115, h: 95 },
-        { x: 410, y: 270, w: 105, h: 85 },
+        { x: 110, y: 265, w: 110, h: 90 },
+        { x: 670, y: 265, w: 110, h: 90 },
       ],
-      trees: [{ x: 80, y: 390, size: 0.75, type: "pine" }],
+      trees: [
+        { x: 60, y: 390, size: 0.9, type: "pine" },
+        { x: 830, y: 395, size: 0.9, type: "round" },
+      ],
       suspectSpots: [
-        { x: 180, y: 445, label: "Hazard Barrel" },
-        { x: 330, y: 390, label: "Ash Pile" },
-        { x: 615, y: 470, label: "Sludge Outflow" },
+        { x: 355, y: 390, label: "North Pipe Discharge", type: "water" },
+        { x: 525, y: 455, label: "South Chemical Outfall", type: "water" },
+        { x: 435, y: 425, label: "Mossy Riverbank", type: "water", isDecoy: true },
       ],
       trails: [
-        { from: { x: 295, y: 270 }, to: { x: 330, y: 390 }, type: "air" },
-        { from: { x: 330, y: 390 }, to: { x: 180, y: 445 }, type: "land" },
-        { from: { x: 330, y: 390 }, to: { x: 615, y: 470 }, type: "water" },
+        { from: { x: 220, y: 340 }, to: { x: 355, y: 390 }, type: "water" },
+        { from: { x: 670, y: 340 }, to: { x: 525, y: 455 }, type: "water" },
       ],
     },
     6: {
@@ -713,6 +714,18 @@
       ctx.lineTo(rx + 18, y);
       ctx.stroke();
     }
+
+    // Contaminated river regions (Level 5)
+    if (selectedLevel === 5) {
+      for (let i = 0; i < 3; i++) {
+        const sy = 395 + ((time * 24 + i * 52) % 135);
+        const sx = rxBase + Math.sin(time + i) * 18;
+        ctx.fillStyle = "rgba(132, 204, 22, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 34, 12, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   function drawRoads(roads) {
@@ -967,6 +980,11 @@
       player.animTime += dt * 10;
     } else {
       player.animTime += dt * 2.5;
+    }
+
+    // Water current movement in Contaminated River (Level 5)
+    if (selectedLevel === 5 && Math.abs(player.x - getActiveMap().riverX) < 75) {
+      player.y += 38 * dt;
     }
 
     // Clamp to movement boundaries
