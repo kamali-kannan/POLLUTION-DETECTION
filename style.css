@@ -346,6 +346,39 @@ body {
   font-weight: 700;
 }
 
+.inv-desc {
+  font-size: 0.95rem;
+  color: #e2f8f0;
+  line-height: 1.45;
+}
+
+.inv-prompt {
+  font-size: 0.9rem;
+  color: #a7f3d0;
+  font-weight: 700;
+}
+
+.inv-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.inv-feedback {
+  min-height: 20px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.inv-feedback.ok {
+  color: #6ee7b7;
+}
+
+.inv-feedback.err {
+  color: #fca5a5;
+}
+
 /* Minimal in-game HUD */
 .game-hud {
   position: absolute;

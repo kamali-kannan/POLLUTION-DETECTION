@@ -149,6 +149,23 @@
         </div>
       </section>
 
+      <!-- Investigation Modal -->
+      <section id="investigationModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="invTitle">
+        <div class="modal-card">
+          <span class="story-badge">Clue Investigation</span>
+          <h2 id="invTitle">Suspicious Location</h2>
+          <p id="invDesc" class="inv-desc">Clue details appear here.</p>
+          <p class="inv-prompt">Identify the pollution source:</p>
+          <div class="inv-options">
+            <button class="btn btn-secondary inv-choice" type="button" data-choice="air">Air Pollution</button>
+            <button class="btn btn-secondary inv-choice" type="button" data-choice="water">Water Pollution</button>
+            <button class="btn btn-secondary inv-choice" type="button" data-choice="land">Land Pollution</button>
+          </div>
+          <p id="invFeedback" class="inv-feedback"></p>
+          <button id="closeInvBtn" class="btn btn-primary hidden" type="button">Continue</button>
+        </div>
+      </section>
+
       <!-- Minimal In-Game Top Bar -->
       <div id="gameHud" class="game-hud hidden">
         <span id="hudLevelText">Level 1 &mdash; Riverside Park</span>

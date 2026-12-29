@@ -14,6 +14,12 @@
   const hudLevelText = document.getElementById("hudLevelText");
   const energyFill = document.getElementById("energyFill");
   const cluesCounter = document.getElementById("cluesCounter");
+  const investigationModal = document.getElementById("investigationModal");
+  const invTitle = document.getElementById("invTitle");
+  const invDesc = document.getElementById("invDesc");
+  const invFeedback = document.getElementById("invFeedback");
+  const closeInvBtn = document.getElementById("closeInvBtn");
+  const invChoices = document.querySelectorAll(".inv-choice");
 
   const startGameBtn = document.getElementById("startGameBtn");
   const storyBackBtn = document.getElementById("storyBackBtn");
@@ -259,6 +265,9 @@
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       if (screenState === "playing") e.preventDefault();
     }
+    if (e.code === "KeyE" && screenState === "playing" && investigationModal.classList.contains("hidden")) {
+      tryInvestigateNearby();
+    }
     keys.add(e.code);
   });
   window.addEventListener("keyup", (e) => {
@@ -299,6 +308,7 @@
     const map = getActiveMap();
     for (const s of map.suspectSpots) {
       s.revealed = false;
+      s.investigated = false;
     }
     scanner.energy = scanner.maxEnergy;
     scanner.active = false;
@@ -309,9 +319,68 @@
     const pct = Math.max(0, Math.min(100, (scanner.energy / scanner.maxEnergy) * 100));
     energyFill.style.width = `${pct}%`;
     const spots = getActiveMap().suspectSpots;
-    const revealedCount = spots.filter((s) => s.revealed).length;
-    cluesCounter.textContent = `Clues: ${revealedCount}/${spots.length}`;
+    const investigatedCount = spots.filter((s) => s.investigated).length;
+    cluesCounter.textContent = `Investigated: ${investigatedCount}/${spots.length}`;
   }
+
+  let activeSpot = null;
+
+  function inferSpotType(spot, trails) {
+    if (spot.type) return spot.type;
+    const match = (trails || []).find(
+      (t) =>
+        (Math.hypot(t.to.x - spot.x, t.to.y - spot.y) < 20) ||
+        (Math.hypot(t.from.x - spot.x, t.from.y - spot.y) < 20)
+    );
+    return match ? match.type : "land";
+  }
+
+  function tryInvestigateNearby() {
+    const map = getActiveMap();
+    const nearby = map.suspectSpots.find(
+      (s) => s.revealed && !s.investigated && Math.hypot(s.x - player.x, s.y - player.y) <= 55
+    );
+    if (!nearby) return;
+
+    activeSpot = nearby;
+    activeSpot.type = inferSpotType(nearby, map.trails);
+    invTitle.textContent = nearby.label;
+    invDesc.textContent = `You found evidence at "${nearby.label}". Inspect the trail and surroundings to classify this pollution source.`;
+    invFeedback.textContent = "";
+    invFeedback.className = "inv-feedback";
+    closeInvBtn.classList.add("hidden");
+    invChoices.forEach((btn) => (btn.disabled = false));
+    investigationModal.classList.remove("hidden");
+  }
+
+  invChoices.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!activeSpot) return;
+      const choice = btn.dataset.choice;
+      if (choice === activeSpot.type) {
+        activeSpot.investigated = true;
+        invFeedback.textContent = "Correct! Pollution source identified and logged.";
+        invFeedback.className = "inv-feedback ok";
+        invChoices.forEach((b) => (b.disabled = true));
+        closeInvBtn.classList.remove("hidden");
+        updateScannerHud();
+
+        const spots = getActiveMap().suspectSpots;
+        if (spots.every((s) => s.investigated)) {
+          unlockNextLevel(selectedLevel);
+          statusText.textContent = `Status: Level ${selectedLevel} Cleared!`;
+        }
+      } else {
+        invFeedback.textContent = "Not quite — follow the nearby trail and try again!";
+        invFeedback.className = "inv-feedback err";
+      }
+    });
+  });
+
+  closeInvBtn.addEventListener("click", () => {
+    investigationModal.classList.add("hidden");
+    activeSpot = null;
+  });
   const clouds = [
     { x: 110, y: 78, scale: 1.0, speed: 14 },
     { x: 420, y: 58, scale: 1.25, speed: 10 },
