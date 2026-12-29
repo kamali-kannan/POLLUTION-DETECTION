@@ -58,7 +58,111 @@
   const closeLevelSelectBtn = document.getElementById("closeLevelSelectBtn");
   const completeLevelBtn = document.getElementById("completeLevelBtn");
   const backToTitleBtn = document.getElementById("backToTitleBtn");
+  const muteBtn = document.getElementById("muteBtn");
+  const volumeSlider = document.getElementById("volumeSlider");
   const levelCards = document.querySelectorAll(".level-card");
+
+  // Web Audio API Sound & Music Engine
+  let audioCtx = null;
+  let masterGain = null;
+  let isMuted = false;
+  let masterVolume = 0.5;
+  let musicInterval = null;
+  let scanSoundCooldown = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = new Ctx();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = isMuted ? 0 : masterVolume;
+      masterGain.connect(audioCtx.destination);
+      startBackgroundMusic();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", vol = 0.2) {
+    if (!audioCtx || !masterGain || isMuted) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playButtonSound() {
+    ensureAudio();
+    playTone(520, 0.08, "triangle", 0.18);
+  }
+
+  function playScanSound() {
+    ensureAudio();
+    playTone(760, 0.12, "sine", 0.12);
+  }
+
+  function playWarningSound() {
+    ensureAudio();
+    playTone(210, 0.22, "sawtooth", 0.22);
+  }
+
+  function startBackgroundMusic() {
+    if (musicInterval) return;
+    const notes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
+    let idx = 0;
+    musicInterval = setInterval(() => {
+      if (screenState === "playing" && !isPaused && !isGameOver && !isMuted) {
+        playTone(notes[idx % notes.length], 0.45, "sine", 0.06);
+      }
+      idx += 1;
+    }, 520);
+  }
+
+  muteBtn.addEventListener("click", () => {
+    ensureAudio();
+    isMuted = !isMuted;
+    muteBtn.innerHTML = isMuted ? "&#128263;" : "&#128266;";
+    if (masterGain) masterGain.gain.value = isMuted ? 0 : masterVolume;
+  });
+
+  volumeSlider.addEventListener("input", () => {
+    ensureAudio();
+    masterVolume = Number(volumeSlider.value);
+    if (masterGain && !isMuted) masterGain.gain.value = masterVolume;
+  });
+
+  document.querySelectorAll("button").forEach((btn) => {
+    if (btn.id !== "muteBtn") {
+      btn.addEventListener("click", playButtonSound);
+    }
+  });
+
+  // Burst particle effects
+  const burstParticles = [];
+
+  function spawnBurst(x, y, color = "#6ee7b7") {
+    for (let i = 0; i < 14; i++) {
+      const angle = (Math.PI * 2 * i) / 14;
+      const speed = 40 + Math.random() * 70;
+      burstParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.7,
+        maxLife: 0.7,
+        color,
+      });
+    }
+  }
 
   if (!ctx) {
     statusText.textContent = "Status: Canvas 2D context unavailable.";
@@ -1157,6 +1261,11 @@
       scanner.active = true;
       scanner.energy = Math.max(0, scanner.energy - scanner.drainRate * dt);
       scanner.pulsePhase += dt * 4.5;
+      scanSoundCooldown -= dt;
+      if (scanSoundCooldown <= 0) {
+        playScanSound();
+        scanSoundCooldown = 0.35;
+      }
 
       const spots = getActiveMap().suspectSpots;
       for (const s of spots) {
@@ -1165,6 +1274,7 @@
           if (dist <= scanner.radius) {
             s.revealed = true;
             score += 50;
+            spawnBurst(s.x, s.y, "#34d399");
           }
         }
       }
@@ -1207,6 +1317,8 @@
       if (Math.hypot(player.x - z.x, player.y - z.y) < z.r + 12) {
         player.health = Math.max(0, player.health - 18);
         player.invulnTimer = 1.2;
+        playWarningSound();
+        spawnBurst(player.x, player.y - 16, "#f87171");
         updateScannerHud();
         return;
       }
@@ -1217,6 +1329,8 @@
       if (Math.hypot(player.x - h.x, (player.y - 20) - h.y) < h.r + 16) {
         player.health = Math.max(0, player.health - 22);
         player.invulnTimer = 1.2;
+        playWarningSound();
+        spawnBurst(player.x, player.y - 16, "#c084fc");
         updateScannerHud();
         return;
       }
@@ -1256,6 +1370,14 @@
       p.y += p.vy * dt;
       if (p.x > width + 10) p.x = -10;
       if (p.y < 180) p.y = height + 10;
+    }
+
+    for (let i = burstParticles.length - 1; i >= 0; i--) {
+      const bp = burstParticles[i];
+      bp.x += bp.vx * dt;
+      bp.y += bp.vy * dt;
+      bp.life -= dt;
+      if (bp.life <= 0) burstParticles.splice(i, 1);
     }
 
     if (screenState === "playing" && !isPaused && !isGameOver) {
@@ -1424,6 +1546,14 @@
       drawSuspectSpots(map.suspectSpots, time);
       drawScanner();
       drawPlayer();
+      for (const bp of burstParticles) {
+        ctx.globalAlpha = Math.max(0, bp.life / bp.maxLife);
+        ctx.fillStyle = bp.color;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
   }
 

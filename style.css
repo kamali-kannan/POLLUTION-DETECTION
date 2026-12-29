@@ -385,6 +385,12 @@ body {
   box-shadow: 0 0 36px rgba(250, 204, 21, 0.35), 0 20px 45px rgba(0, 0, 0, 0.6);
 }
 
+.volume-slider {
+  width: 64px;
+  accent-color: #34d399;
+  cursor: pointer;
+}
+
 .inv-desc {
   font-size: 0.95rem;
   color: #e2f8f0;
