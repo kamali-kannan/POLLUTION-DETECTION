@@ -12,6 +12,8 @@
   const gameHud = document.getElementById("gameHud");
   const selectedLevelLabel = document.getElementById("selectedLevelLabel");
   const hudLevelText = document.getElementById("hudLevelText");
+  const energyFill = document.getElementById("energyFill");
+  const cluesCounter = document.getElementById("cluesCounter");
 
   const startGameBtn = document.getElementById("startGameBtn");
   const storyBackBtn = document.getElementById("storyBackBtn");
@@ -251,6 +253,35 @@
     minY: 340,
     maxY: height - 20,
   };
+
+  // Scanner mechanic state
+  const scanner = {
+    active: false,
+    radius: 130,
+    energy: 100,
+    maxEnergy: 100,
+    drainRate: 28,
+    rechargeRate: 16,
+    pulsePhase: 0,
+  };
+
+  function resetLevelProgress() {
+    const map = getActiveMap();
+    for (const s of map.suspectSpots) {
+      s.revealed = false;
+    }
+    scanner.energy = scanner.maxEnergy;
+    scanner.active = false;
+    updateScannerHud();
+  }
+
+  function updateScannerHud() {
+    const pct = Math.max(0, Math.min(100, (scanner.energy / scanner.maxEnergy) * 100));
+    energyFill.style.width = `${pct}%`;
+    const spots = getActiveMap().suspectSpots;
+    const revealedCount = spots.filter((s) => s.revealed).length;
+    cluesCounter.textContent = `Clues: ${revealedCount}/${spots.length}`;
+  }
   const clouds = [
     { x: 110, y: 78, scale: 1.0, speed: 14 },
     { x: 420, y: 58, scale: 1.25, speed: 10 },
@@ -305,6 +336,7 @@
     storylineScreen.classList.add("hidden");
     gameHud.classList.remove("hidden");
     hudLevelText.textContent = `Level ${selectedLevel} \u2014 ${selectedLevelName}`;
+    resetLevelProgress();
     statusText.textContent = `Status: Playing Level ${selectedLevel}`;
   });
 
@@ -551,35 +583,73 @@
 
   function drawSuspectSpots(spots, time) {
     for (const s of spots) {
+      if (!s.revealed) {
+        // Subtle faint ripple before being scanned
+        const hintAlpha = 0.16 + Math.sin(time * 3) * 0.08;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${hintAlpha})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        continue;
+      }
+
       const pulse = 1 + Math.sin(time * 4) * 0.18;
       ctx.save();
       ctx.translate(s.x, s.y);
 
-      ctx.strokeStyle = "rgba(250, 204, 21, 0.85)";
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.9)";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(0, 0, 18 * pulse, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(234, 179, 8, 0.9)";
+      ctx.fillStyle = "rgba(16, 185, 129, 0.95)";
       ctx.beginPath();
       ctx.arc(0, 0, 10, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = "#06281e";
       ctx.font = "bold 13px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("?", 0, 1);
+      ctx.fillText("!", 0, 1);
 
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      ctx.fillRect(-58, -34, 116, 18);
-      ctx.fillStyle = "#fef08a";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(-62, -34, 124, 18);
+      ctx.fillStyle = "#6ee7b7";
       ctx.font = "11px 'Segoe UI', sans-serif";
       ctx.fillText(s.label, 0, -25);
 
       ctx.restore();
     }
+  }
+
+  function drawScanner() {
+    if (!scanner.active) return;
+
+    ctx.save();
+    ctx.translate(player.x, player.y - 24);
+
+    // Outer scanning radius
+    ctx.fillStyle = "rgba(34, 211, 238, 0.12)";
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.8)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, scanner.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Expanding radar pulse ring
+    const pulseR = ((scanner.pulsePhase * 45) % scanner.radius);
+    const pulseAlpha = Math.max(0, 1 - pulseR / scanner.radius);
+    ctx.strokeStyle = `rgba(110, 231, 183, ${pulseAlpha})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   function drawTree(x, y, size, type) {
@@ -675,6 +745,30 @@
     player.y = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, player.y));
   }
 
+  function updateScanner(dt) {
+    const wantsScan = keys.has("Space");
+    if (wantsScan && scanner.energy > 0) {
+      scanner.active = true;
+      scanner.energy = Math.max(0, scanner.energy - scanner.drainRate * dt);
+      scanner.pulsePhase += dt * 4.5;
+
+      const spots = getActiveMap().suspectSpots;
+      for (const s of spots) {
+        if (!s.revealed) {
+          const dist = Math.hypot(s.x - player.x, s.y - player.y);
+          if (dist <= scanner.radius) {
+            s.revealed = true;
+          }
+        }
+      }
+    } else {
+      scanner.active = false;
+      scanner.energy = Math.min(scanner.maxEnergy, scanner.energy + scanner.rechargeRate * dt);
+    }
+
+    updateScannerHud();
+  }
+
   function update(dt) {
     for (const c of clouds) {
       c.x += c.speed * dt;
@@ -696,6 +790,7 @@
 
     if (screenState === "playing") {
       updatePlayer(dt);
+      updateScanner(dt);
     }
   }
 
@@ -802,6 +897,7 @@
 
     if (screenState === "playing") {
       drawSuspectSpots(map.suspectSpots, time);
+      drawScanner();
       drawPlayer();
     }
   }

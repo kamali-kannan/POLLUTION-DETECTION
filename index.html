@@ -149,9 +149,18 @@
         </div>
       </section>
 
-      <!-- Minimal In-Game Top Bar (placeholder for Phase 3) -->
+      <!-- Minimal In-Game Top Bar -->
       <div id="gameHud" class="game-hud hidden">
         <span id="hudLevelText">Level 1 &mdash; Riverside Park</span>
+        <div class="hud-stats">
+          <div class="energy-wrap" title="Hold SPACE to scan">
+            <span class="energy-label">Scanner</span>
+            <div class="energy-meter">
+              <div id="energyFill" class="energy-fill"></div>
+            </div>
+          </div>
+          <span id="cluesCounter" class="clues-count">Clues: 0/3</span>
+        </div>
         <div class="hud-actions">
           <button id="completeLevelBtn" class="btn btn-small btn-complete" type="button">
             Complete Level
