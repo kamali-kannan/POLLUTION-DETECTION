@@ -6,6 +6,7 @@
 
   // UI elements
   const titleScreen = document.getElementById("titleScreen");
+  const storylineScreen = document.getElementById("storylineScreen");
   const instructionsModal = document.getElementById("instructionsModal");
   const levelSelectModal = document.getElementById("levelSelectModal");
   const gameHud = document.getElementById("gameHud");
@@ -13,6 +14,8 @@
   const hudLevelText = document.getElementById("hudLevelText");
 
   const startGameBtn = document.getElementById("startGameBtn");
+  const storyBackBtn = document.getElementById("storyBackBtn");
+  const continueBtn = document.getElementById("continueBtn");
   const instructionsBtn = document.getElementById("instructionsBtn");
   const levelSelectBtn = document.getElementById("levelSelectBtn");
   const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
@@ -70,8 +73,22 @@
 
   // UI Event Handlers
   startGameBtn.addEventListener("click", () => {
-    screenState = "playing";
+    screenState = "storyline";
     titleScreen.classList.add("hidden");
+    storylineScreen.classList.remove("hidden");
+    statusText.textContent = "Status: Storyline Briefing";
+  });
+
+  storyBackBtn.addEventListener("click", () => {
+    screenState = "title";
+    storylineScreen.classList.add("hidden");
+    titleScreen.classList.remove("hidden");
+    statusText.textContent = "Status: Title Screen";
+  });
+
+  continueBtn.addEventListener("click", () => {
+    screenState = "playing";
+    storylineScreen.classList.add("hidden");
     gameHud.classList.remove("hidden");
     hudLevelText.textContent = `Level ${selectedLevel} \u2014 ${selectedLevelName}`;
     statusText.textContent = `Status: Playing Level ${selectedLevel}`;
