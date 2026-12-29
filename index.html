@@ -3,24 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pollution Detection</title>
+  <title>Pollution Detective</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-container">
-    <header class="app-header">
-      <h1>Pollution Detection</h1>
-      <p class="subtitle">Phase 1 &mdash; HTML5 Canvas Setup</p>
-    </header>
-
     <main class="canvas-wrapper">
-      <canvas id="gameCanvas" width="900" height="540" aria-label="Pollution Detection Game Canvas">
+      <canvas id="gameCanvas" width="900" height="540" aria-label="Pollution Detective Game Canvas">
         Your browser does not support the HTML5 Canvas element.
       </canvas>
+
+      <!-- Title Screen Overlay -->
+      <section id="titleScreen" class="overlay-screen" aria-label="Title Screen">
+        <div class="branding">
+          <div class="badge" aria-hidden="true">🔍🌿</div>
+          <h1 class="game-title">Pollution Detective</h1>
+          <p class="game-tagline">Track the clues. Clean the earth. Protect every ecosystem.</p>
+        </div>
+
+        <nav class="menu-buttons" aria-label="Main Menu">
+          <button id="startGameBtn" class="btn btn-primary" type="button">
+            Start Game
+          </button>
+          <button id="instructionsBtn" class="btn btn-secondary" type="button">
+            Instructions
+          </button>
+          <button id="levelSelectBtn" class="btn btn-secondary" type="button">
+            Level Selection
+          </button>
+        </nav>
+
+        <p id="selectedLevelLabel" class="selected-level-label">
+          Selected: Level 1 &mdash; Riverside Park
+        </p>
+      </section>
+
+      <!-- Instructions Modal -->
+      <section id="instructionsModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="instructionsTitle">
+        <div class="modal-card">
+          <h2 id="instructionsTitle">How to Play</h2>
+          <ul class="instructions-list">
+            <li>Explore each environment as the <strong>Pollution Detective</strong>.</li>
+            <li>Spot and inspect hidden pollution sources like litter, smoke, and oil spills.</li>
+            <li>Identify each pollutant correctly to restore the ecosystem's health.</li>
+            <li>Complete all clues before the pollution spreads to unlock the next level.</li>
+          </ul>
+          <button id="closeInstructionsBtn" class="btn btn-primary" type="button">
+            Back to Title
+          </button>
+        </div>
+      </section>
+
+      <!-- Level Selection Modal -->
+      <section id="levelSelectModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="levelSelectTitle">
+        <div class="modal-card">
+          <h2 id="levelSelectTitle">Select a Level</h2>
+          <div class="level-grid">
+            <button class="level-card selected" type="button" data-level="1" data-name="Riverside Park">
+              <span class="level-num">Level 1</span>
+              <span class="level-name">Riverside Park</span>
+              <span class="level-diff easy">Easy</span>
+            </button>
+            <button class="level-card" type="button" data-level="2" data-name="Industrial Harbor">
+              <span class="level-num">Level 2</span>
+              <span class="level-name">Industrial Harbor</span>
+              <span class="level-diff medium">Medium</span>
+            </button>
+            <button class="level-card" type="button" data-level="3" data-name="Smoggy Metropolis">
+              <span class="level-num">Level 3</span>
+              <span class="level-name">Smoggy Metropolis</span>
+              <span class="level-diff hard">Hard</span>
+            </button>
+          </div>
+          <button id="closeLevelSelectBtn" class="btn btn-secondary" type="button">
+            Back to Title
+          </button>
+        </div>
+      </section>
+
+      <!-- Minimal In-Game Top Bar (placeholder for Phase 3) -->
+      <div id="gameHud" class="game-hud hidden">
+        <span id="hudLevelText">Level 1 &mdash; Riverside Park</span>
+        <button id="backToTitleBtn" class="btn btn-small" type="button">
+          Title Screen
+        </button>
+      </div>
     </main>
 
     <footer class="app-footer">
-      <span id="statusText">Status: Initializing...</span>
+      <span id="statusText">Status: Title Screen</span>
       <span id="fpsCounter">FPS: --</span>
     </footer>
   </div>

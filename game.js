@@ -4,6 +4,22 @@
   const statusText = document.getElementById("statusText");
   const fpsCounter = document.getElementById("fpsCounter");
 
+  // UI elements
+  const titleScreen = document.getElementById("titleScreen");
+  const instructionsModal = document.getElementById("instructionsModal");
+  const levelSelectModal = document.getElementById("levelSelectModal");
+  const gameHud = document.getElementById("gameHud");
+  const selectedLevelLabel = document.getElementById("selectedLevelLabel");
+  const hudLevelText = document.getElementById("hudLevelText");
+
+  const startGameBtn = document.getElementById("startGameBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const levelSelectBtn = document.getElementById("levelSelectBtn");
+  const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
+  const closeLevelSelectBtn = document.getElementById("closeLevelSelectBtn");
+  const backToTitleBtn = document.getElementById("backToTitleBtn");
+  const levelCards = document.querySelectorAll(".level-card");
+
   if (!ctx) {
     statusText.textContent = "Status: Canvas 2D context unavailable.";
     return;
@@ -12,101 +28,373 @@
   const width = canvas.width;
   const height = canvas.height;
 
-  // Ambient test particles to verify smooth animation loop
-  const particles = Array.from({ length: 24 }, () => ({
+  // Game state
+  let screenState = "title"; // "title" | "playing"
+  let selectedLevel = 1;
+  let selectedLevelName = "Riverside Park";
+
+  // Environmental background entities
+  const clouds = [
+    { x: 110, y: 78, scale: 1.0, speed: 14 },
+    { x: 420, y: 58, scale: 1.25, speed: 10 },
+    { x: 740, y: 105, scale: 0.9, speed: 17 },
+    { x: 960, y: 72, scale: 1.1, speed: 12 },
+  ];
+
+  const birds = Array.from({ length: 5 }, (_, i) => ({
+    x: 160 + i * 150,
+    y: 95 + (i % 3) * 28,
+    speed: 28 + (i % 2) * 10,
+    wingPhase: i * 1.3,
+  }));
+
+  const particles = Array.from({ length: 26 }, () => ({
     x: Math.random() * width,
-    y: Math.random() * height,
-    radius: 2 + Math.random() * 4,
-    vx: (Math.random() - 0.5) * 40,
-    vy: (Math.random() - 0.5) * 40,
+    y: 220 + Math.random() * (height - 240),
+    r: 1.8 + Math.random() * 2.8,
+    vx: 8 + Math.random() * 14,
+    vy: -6 - Math.random() * 10,
+    sway: Math.random() * Math.PI * 2,
     alpha: 0.35 + Math.random() * 0.45,
   }));
+
+  const trees = [
+    { x: 72, y: 392, size: 1.05, type: "pine" },
+    { x: 124, y: 406, size: 0.9, type: "round" },
+    { x: 205, y: 378, size: 0.78, type: "pine" },
+    { x: 685, y: 382, size: 0.85, type: "pine" },
+    { x: 748, y: 404, size: 1.0, type: "round" },
+    { x: 822, y: 392, size: 1.15, type: "pine" },
+    { x: 865, y: 416, size: 0.8, type: "round" },
+  ];
+
+  // UI Event Handlers
+  startGameBtn.addEventListener("click", () => {
+    screenState = "playing";
+    titleScreen.classList.add("hidden");
+    gameHud.classList.remove("hidden");
+    hudLevelText.textContent = `Level ${selectedLevel} \u2014 ${selectedLevelName}`;
+    statusText.textContent = `Status: Playing Level ${selectedLevel}`;
+  });
+
+  backToTitleBtn.addEventListener("click", () => {
+    screenState = "title";
+    gameHud.classList.add("hidden");
+    titleScreen.classList.remove("hidden");
+    statusText.textContent = "Status: Title Screen";
+  });
+
+  instructionsBtn.addEventListener("click", () => {
+    instructionsModal.classList.remove("hidden");
+  });
+
+  closeInstructionsBtn.addEventListener("click", () => {
+    instructionsModal.classList.add("hidden");
+  });
+
+  levelSelectBtn.addEventListener("click", () => {
+    levelSelectModal.classList.remove("hidden");
+  });
+
+  closeLevelSelectBtn.addEventListener("click", () => {
+    levelSelectModal.classList.add("hidden");
+  });
+
+  levelCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      levelCards.forEach((c) => c.classList.remove("selected"));
+      card.classList.add("selected");
+      selectedLevel = Number(card.dataset.level);
+      selectedLevelName = card.dataset.name;
+      selectedLevelLabel.textContent = `Selected: Level ${selectedLevel} \u2014 ${selectedLevelName}`;
+      levelSelectModal.classList.add("hidden");
+    });
+  });
+
+  // Drawing helpers
+  function drawSkyAndSun(time) {
+    const sky = ctx.createLinearGradient(0, 0, 0, height * 0.72);
+    sky.addColorStop(0, "#1e6fa8");
+    sky.addColorStop(0.5, "#59b5d9");
+    sky.addColorStop(1, "#c9f2dc");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    // Sun glow
+    const sunX = 720;
+    const sunY = 120;
+    const pulse = 1 + Math.sin(time * 1.4) * 0.04;
+    const glow = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 130 * pulse);
+    glow.addColorStop(0, "rgba(255, 248, 196, 0.95)");
+    glow.addColorStop(0.35, "rgba(255, 232, 138, 0.4)");
+    glow.addColorStop(1, "rgba(255, 232, 138, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 130 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sun disc
+    ctx.fillStyle = "#fff4b8";
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 38, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawCloud(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.arc(26, -8, 28, 0, Math.PI * 2);
+    ctx.arc(54, 0, 22, 0, Math.PI * 2);
+    ctx.arc(26, 8, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMountains() {
+    // Distant mountain range
+    ctx.fillStyle = "#4d8a9c";
+    ctx.beginPath();
+    ctx.moveTo(0, 340);
+    ctx.lineTo(130, 215);
+    ctx.lineTo(270, 300);
+    ctx.lineTo(430, 195);
+    ctx.lineTo(590, 290);
+    ctx.lineTo(750, 205);
+    ctx.lineTo(width, 285);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Snow caps
+    ctx.fillStyle = "rgba(240, 250, 255, 0.72)";
+    const peaks = [
+      [130, 215, 34],
+      [430, 195, 42],
+      [750, 205, 36],
+    ];
+    for (const [px, py, size] of peaks) {
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - size, py + size * 0.9);
+      ctx.lineTo(px - size * 0.3, py + size * 0.65);
+      ctx.lineTo(px, py + size * 0.85);
+      ctx.lineTo(px + size * 0.35, py + size * 0.6);
+      ctx.lineTo(px + size, py + size * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawHillsAndRiver(time) {
+    // Far green hill
+    ctx.fillStyle = "#2f8f6b";
+    ctx.beginPath();
+    ctx.moveTo(0, 355);
+    ctx.quadraticCurveTo(220, 275, 470, 345);
+    ctx.quadraticCurveTo(720, 410, width, 315);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mid green hill
+    ctx.fillStyle = "#237a57";
+    ctx.beginPath();
+    ctx.moveTo(0, 395);
+    ctx.quadraticCurveTo(260, 330, 520, 385);
+    ctx.quadraticCurveTo(740, 430, width, 365);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Winding sparkling river
+    const riverGrad = ctx.createLinearGradient(350, 360, 520, height);
+    riverGrad.addColorStop(0, "#38bdf8");
+    riverGrad.addColorStop(0.5, "#0ea5e9");
+    riverGrad.addColorStop(1, "#0369a1");
+    ctx.fillStyle = riverGrad;
+    ctx.beginPath();
+    ctx.moveTo(430, 362);
+    ctx.bezierCurveTo(380, 415, 530, 460, 310, height);
+    ctx.lineTo(540, height);
+    ctx.bezierCurveTo(640, 460, 440, 415, 475, 362);
+    ctx.closePath();
+    ctx.fill();
+
+    // River shimmer ripples
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const y = 390 + i * 26;
+      const offset = Math.sin(time * 2.2 + i) * 14;
+      const rx = 435 + i * 6 + offset;
+      ctx.beginPath();
+      ctx.moveTo(rx - 18, y);
+      ctx.lineTo(rx + 18, y);
+      ctx.stroke();
+    }
+
+    // Foreground meadow banks
+    ctx.fillStyle = "#1b6547";
+    ctx.beginPath();
+    ctx.moveTo(0, 425);
+    ctx.quadraticCurveTo(180, 405, 340, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(width, 415);
+    ctx.quadraticCurveTo(720, 405, 560, height);
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawTree(x, y, size, type) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+
+    // Trunk
+    ctx.fillStyle = "#5c3d2e";
+    ctx.fillRect(-5, -18, 10, 26);
+
+    if (type === "pine") {
+      ctx.fillStyle = "#14532d";
+      ctx.beginPath();
+      ctx.moveTo(0, -78);
+      ctx.lineTo(-26, -34);
+      ctx.lineTo(26, -34);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#166534";
+      ctx.beginPath();
+      ctx.moveTo(0, -56);
+      ctx.lineTo(-30, -14);
+      ctx.lineTo(30, -14);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#15803d";
+      ctx.beginPath();
+      ctx.arc(0, -34, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath();
+      ctx.arc(-8, -40, 15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawBirds(time) {
+    ctx.strokeStyle = "rgba(25, 45, 55, 0.7)";
+    ctx.lineWidth = 2;
+    for (const b of birds) {
+      const flap = Math.sin(time * 6 + b.wingPhase) * 6;
+      ctx.beginPath();
+      ctx.moveTo(b.x - 10, b.y + flap);
+      ctx.quadraticCurveTo(b.x - 4, b.y - 4, b.x, b.y);
+      ctx.quadraticCurveTo(b.x + 4, b.y - 4, b.x + 10, b.y + flap);
+      ctx.stroke();
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(220, 255, 224, ${p.alpha})`;
+      ctx.fill();
+    }
+  }
+
+  function update(dt) {
+    for (const c of clouds) {
+      c.x += c.speed * dt;
+      if (c.x - 80 > width) c.x = -120;
+    }
+
+    for (const b of birds) {
+      b.x += b.speed * dt;
+      if (b.x - 20 > width) b.x = -30;
+    }
+
+    for (const p of particles) {
+      p.sway += dt * 1.5;
+      p.x += (p.vx + Math.sin(p.sway) * 8) * dt;
+      p.y += p.vy * dt;
+      if (p.x > width + 10) p.x = -10;
+      if (p.y < 180) p.y = height + 10;
+    }
+  }
+
+  function render(time) {
+    drawSkyAndSun(time);
+
+    for (const c of clouds) {
+      drawCloud(c.x, c.y, c.scale);
+    }
+
+    drawBirds(time);
+    drawMountains();
+    drawHillsAndRiver(time);
+
+    for (const t of trees) {
+      drawTree(t.x, t.y, t.size, t.type);
+    }
+
+    drawParticles();
+
+    if (screenState === "playing") {
+      ctx.save();
+      ctx.fillStyle = "rgba(6, 26, 36, 0.55)";
+      ctx.fillRect(width / 2 - 220, height / 2 - 44, 440, 88);
+      ctx.strokeStyle = "rgba(110, 231, 183, 0.7)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(width / 2 - 220, height / 2 - 44, 440, 88);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 24px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.fillText(`Level ${selectedLevel}: ${selectedLevelName}`, width / 2, height / 2 - 12);
+      ctx.fillStyle = "#a7f3d0";
+      ctx.font = "15px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.fillText("Gameplay scene ready for Phase 3!", width / 2, height / 2 + 18);
+      ctx.restore();
+    }
+  }
 
   let lastTime = performance.now();
   let frameCount = 0;
   let fpsTimer = 0;
 
-  function drawGrid() {
-    ctx.strokeStyle = "rgba(45, 212, 191, 0.08)";
-    ctx.lineWidth = 1;
-    const step = 45;
-
-    ctx.beginPath();
-    for (let x = 0; x <= width; x += step) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-    }
-    for (let y = 0; y <= height; y += step) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-    }
-    ctx.stroke();
-  }
-
-  function update(dt) {
-    for (const p of particles) {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-
-      if (p.x < 0) p.x = width;
-      if (p.x > width) p.x = 0;
-      if (p.y < 0) p.y = height;
-      if (p.y > height) p.y = 0;
-    }
-  }
-
-  function render() {
-    // Background
-    ctx.fillStyle = "#0b1926";
-    ctx.fillRect(0, 0, width, height);
-
-    drawGrid();
-
-    // Floating particles
-    for (const p of particles) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(110, 231, 183, ${p.alpha})`;
-      ctx.fill();
-    }
-
-    // Center confirmation message
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    ctx.fillStyle = "#e6eef5";
-    ctx.font = "bold 28px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-    ctx.fillText("HTML5 Canvas Ready", width / 2, height / 2 - 16);
-
-    ctx.fillStyle = "#6ee7b7";
-    ctx.font = "16px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-    ctx.fillText(
-      `Resolution: ${width} x ${height} | Loop Running`,
-      width / 2,
-      height / 2 + 20
-    );
-    ctx.restore();
-  }
-
   function gameLoop(now) {
-    const dt = (now - lastTime) / 1000;
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
     frameCount += 1;
     fpsTimer += dt;
     if (fpsTimer >= 0.5) {
-      const fps = Math.round(frameCount / fpsTimer);
-      fpsCounter.textContent = `FPS: ${fps}`;
+      fpsCounter.textContent = `FPS: ${Math.round(frameCount / fpsTimer)}`;
       frameCount = 0;
       fpsTimer = 0;
     }
 
     update(dt);
-    render();
+    render(now / 1000);
     requestAnimationFrame(gameLoop);
   }
 
-  statusText.textContent = "Status: Running";
   requestAnimationFrame(gameLoop);
 })();
