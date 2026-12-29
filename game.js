@@ -243,27 +243,38 @@
       ],
     },
     6: {
-      name: "Oceanic Dead Zone",
+      name: "Ultimate Mystery",
       skyTop: "#0f172a",
       skyMid: "#1e3a5f",
-      skyBot: "#64748b",
-      ground: "#1e293b",
+      skyBot: "#6ee7b7",
+      ground: "#1b4332",
       riverX: 450,
       roads: [{ x: 0, y: 470, w: 900, h: 32 }],
       factories: [
-        { x: 100, y: 265, w: 110, h: 90 },
-        { x: 690, y: 265, w: 110, h: 90 },
+        { x: 95, y: 260, w: 115, h: 92 },
+        { x: 690, y: 260, w: 115, h: 92 },
       ],
-      trees: [{ x: 260, y: 382, size: 0.85, type: "round" }],
+      trees: [
+        { x: 52, y: 390, size: 1.0, type: "pine" },
+        { x: 255, y: 382, size: 0.9, type: "round" },
+        { x: 335, y: 398, size: 0.85, type: "pine" },
+        { x: 615, y: 386, size: 0.95, type: "round" },
+        { x: 840, y: 392, size: 1.05, type: "pine" },
+      ],
+      vehicles: [
+        { x: 180, y: 478, speed: 105, color: "#ef4444" },
+      ],
       suspectSpots: [
-        { x: 165, y: 410, label: "Plastic Netting" },
-        { x: 455, y: 405, label: "Massive Oil Slick" },
-        { x: 745, y: 430, label: "Chemical Outfall" },
+        { x: 155, y: 385, label: "Smokestack Plume", type: "air" },
+        { x: 455, y: 415, label: "Toxic River Outfall", type: "water" },
+        { x: 745, y: 440, label: "Buried Drum Site", type: "land" },
+        { x: 310, y: 445, label: "Harmless Fog Bank", type: "air", isDecoy: true },
       ],
       trails: [
-        { from: { x: 155, y: 275 }, to: { x: 165, y: 410 }, type: "air" },
-        { from: { x: 165, y: 410 }, to: { x: 455, y: 405 }, type: "water" },
-        { from: { x: 745, y: 350 }, to: { x: 745, y: 430 }, type: "land" },
+        { from: { x: 152, y: 260 }, to: { x: 155, y: 385 }, type: "air" },
+        { from: { x: 155, y: 385 }, to: { x: 455, y: 415 }, type: "water" },
+        { from: { x: 745, y: 350 }, to: { x: 745, y: 440 }, type: "land" },
+        { from: { x: 745, y: 440 }, to: { x: 310, y: 445 }, type: "air" },
       ],
     },
   };
@@ -424,8 +435,14 @@
         if (targets.every((s) => s.investigated)) {
           unlockNextLevel(selectedLevel);
           statusText.textContent = `Status: Level ${selectedLevel} Cleared!`;
-          completeTitle.textContent = `Level ${selectedLevel} Complete!`;
-          completeSummary.textContent = `You identified the main pollution source in ${selectedLevelName} and restored the ecosystem!`;
+          completeTitle.textContent =
+            selectedLevel >= TOTAL_LEVELS
+              ? "All Cases Solved! Victory!"
+              : `Level ${selectedLevel} Complete!`;
+          completeSummary.textContent =
+            selectedLevel >= TOTAL_LEVELS
+              ? "Congratulations, Pollution Detective! You solved the Ultimate Pollution Mystery and restored every ecosystem."
+              : `You identified the main pollution source in ${selectedLevelName} and restored the ecosystem!`;
           nextLevelBtn.classList.toggle("hidden", selectedLevel >= TOTAL_LEVELS);
           investigationModal.classList.add("hidden");
           activeSpot = null;
