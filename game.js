@@ -20,6 +20,14 @@
   const invFeedback = document.getElementById("invFeedback");
   const closeInvBtn = document.getElementById("closeInvBtn");
   const invChoices = document.querySelectorAll(".inv-choice");
+  const tutorialBanner = document.getElementById("tutorialBanner");
+  const tutorialStepBadge = document.getElementById("tutorialStepBadge");
+  const tutorialText = document.getElementById("tutorialText");
+  const levelCompleteModal = document.getElementById("levelCompleteModal");
+  const completeTitle = document.getElementById("completeTitle");
+  const completeSummary = document.getElementById("completeSummary");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const completeTitleBtn = document.getElementById("completeTitleBtn");
 
   const startGameBtn = document.getElementById("startGameBtn");
   const storyBackBtn = document.getElementById("storyBackBtn");
@@ -104,14 +112,10 @@
         { x: 640, y: 388, size: 0.95, type: "round" },
       ],
       suspectSpots: [
-        { x: 190, y: 445, label: "Dumped Trash Bags" },
-        { x: 445, y: 420, label: "Oil Sheen on River" },
-        { x: 750, y: 375, label: "Drainage Pipe" },
+        { x: 445, y: 420, label: "Riverside Drainage Pipe", type: "water" },
       ],
       trails: [
-        { from: { x: 775, y: 295 }, to: { x: 750, y: 375 }, type: "air" },
-        { from: { x: 750, y: 375 }, to: { x: 445, y: 420 }, type: "water" },
-        { from: { x: 445, y: 420 }, to: { x: 190, y: 445 }, type: "land" },
+        { from: { x: 750, y: 340 }, to: { x: 445, y: 420 }, type: "water" },
       ],
     },
     2: {
@@ -304,6 +308,35 @@
     pulsePhase: 0,
   };
 
+  function updateTutorial() {
+    if (screenState !== "playing" || selectedLevel !== 1) {
+      tutorialBanner.classList.add("hidden");
+      return;
+    }
+
+    const spot = getActiveMap().suspectSpots[0];
+    if (!spot || spot.investigated) {
+      tutorialBanner.classList.add("hidden");
+      return;
+    }
+
+    tutorialBanner.classList.remove("hidden");
+    const dist = Math.hypot(spot.x - player.x, spot.y - player.y);
+
+    if (!spot.revealed) {
+      if (dist > scanner.radius) {
+        tutorialStepBadge.textContent = "Step 1/3";
+        tutorialText.textContent = "Use WASD or Arrow Keys to move near the river's faint yellow marker.";
+      } else {
+        tutorialStepBadge.textContent = "Step 2/3";
+        tutorialText.textContent = "Hold SPACE to activate your Scanner and reveal the hidden clue!";
+      }
+    } else {
+      tutorialStepBadge.textContent = "Step 3/3";
+      tutorialText.textContent = "Walk close to the revealed clue and press E to identify the pollution source!";
+    }
+  }
+
   function resetLevelProgress() {
     const map = getActiveMap();
     for (const s of map.suspectSpots) {
@@ -313,6 +346,7 @@
     scanner.energy = scanner.maxEnergy;
     scanner.active = false;
     updateScannerHud();
+    updateTutorial();
   }
 
   function updateScannerHud() {
@@ -369,6 +403,12 @@
         if (spots.every((s) => s.investigated)) {
           unlockNextLevel(selectedLevel);
           statusText.textContent = `Status: Level ${selectedLevel} Cleared!`;
+          completeTitle.textContent = `Level ${selectedLevel} Complete!`;
+          completeSummary.textContent = `You identified the main pollution source in ${selectedLevelName} and restored the ecosystem!`;
+          nextLevelBtn.classList.toggle("hidden", selectedLevel >= TOTAL_LEVELS);
+          investigationModal.classList.add("hidden");
+          activeSpot = null;
+          levelCompleteModal.classList.remove("hidden");
         }
       } else {
         invFeedback.textContent = "Not quite — follow the nearby trail and try again!";
@@ -442,8 +482,32 @@
   backToTitleBtn.addEventListener("click", () => {
     screenState = "title";
     gameHud.classList.add("hidden");
+    tutorialBanner.classList.add("hidden");
+    levelCompleteModal.classList.add("hidden");
     titleScreen.classList.remove("hidden");
     statusText.textContent = "Status: Title Screen";
+  });
+
+  completeTitleBtn.addEventListener("click", () => {
+    levelCompleteModal.classList.add("hidden");
+    backToTitleBtn.click();
+  });
+
+  nextLevelBtn.addEventListener("click", () => {
+    levelCompleteModal.classList.add("hidden");
+    if (selectedLevel < TOTAL_LEVELS) {
+      selectedLevel += 1;
+      const nextCard = document.querySelector(`.level-card[data-level="${selectedLevel}"]`);
+      if (nextCard) {
+        selectedLevelName = nextCard.dataset.name;
+        levelCards.forEach((c) => c.classList.remove("selected"));
+        nextCard.classList.add("selected");
+      }
+      selectedLevelLabel.textContent = `Selected: Level ${selectedLevel} \u2014 ${selectedLevelName}`;
+      hudLevelText.textContent = `Level ${selectedLevel} \u2014 ${selectedLevelName}`;
+      resetLevelProgress();
+      statusText.textContent = `Status: Playing Level ${selectedLevel}`;
+    }
   });
 
   instructionsBtn.addEventListener("click", () => {
@@ -935,6 +999,7 @@
     if (screenState === "playing") {
       updatePlayer(dt);
       updateScanner(dt);
+      updateTutorial();
     }
   }
 

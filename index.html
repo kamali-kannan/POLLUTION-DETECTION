@@ -166,6 +166,27 @@
         </div>
       </section>
 
+      <!-- Guided Tutorial Banner (Level 1) -->
+      <div id="tutorialBanner" class="tutorial-banner hidden" aria-live="polite">
+        <span id="tutorialStepBadge" class="tutorial-badge">Step 1/3</span>
+        <span id="tutorialText">Use WASD or Arrow Keys to move near the suspicious area.</span>
+      </div>
+
+      <!-- Level Completion Screen -->
+      <section id="levelCompleteModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="completeTitle">
+        <div class="modal-card">
+          <span class="story-badge">Case Solved</span>
+          <h2 id="completeTitle">Level 1 Complete!</h2>
+          <p id="completeSummary" class="inv-desc">
+            You successfully identified the main pollution source and protected Riverside Park!
+          </p>
+          <div class="story-actions">
+            <button id="completeTitleBtn" class="btn btn-secondary" type="button">Title Screen</button>
+            <button id="nextLevelBtn" class="btn btn-primary" type="button">Next Level</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Minimal In-Game Top Bar -->
       <div id="gameHud" class="game-hud hidden">
         <span id="hudLevelText">Level 1 &mdash; Riverside Park</span>
