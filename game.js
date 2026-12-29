@@ -78,6 +78,149 @@
 
   syncLevelCards();
 
+  // Level-specific map layouts (Levels 1-6)
+  const LEVEL_MAPS = {
+    1: {
+      name: "Riverside Park",
+      skyTop: "#1e6fa8",
+      skyMid: "#59b5d9",
+      skyBot: "#c9f2dc",
+      ground: "#1b6547",
+      riverX: 430,
+      roads: [{ x: 0, y: 455, w: 900, h: 34 }],
+      factories: [{ x: 730, y: 280, w: 90, h: 75 }],
+      trees: [
+        { x: 72, y: 392, size: 1.05, type: "pine" },
+        { x: 140, y: 410, size: 0.9, type: "round" },
+        { x: 245, y: 378, size: 0.85, type: "pine" },
+        { x: 640, y: 388, size: 0.95, type: "round" },
+      ],
+      suspectSpots: [
+        { x: 190, y: 445, label: "Dumped Trash Bags" },
+        { x: 445, y: 420, label: "Oil Sheen on River" },
+        { x: 750, y: 375, label: "Drainage Pipe" },
+      ],
+    },
+    2: {
+      name: "Industrial Harbor",
+      skyTop: "#2c5364",
+      skyMid: "#4b798c",
+      skyBot: "#b8d4d8",
+      ground: "#374151",
+      riverX: 520,
+      roads: [
+        { x: 0, y: 410, w: 900, h: 38 },
+        { x: 210, y: 340, w: 40, h: 200 },
+      ],
+      factories: [
+        { x: 90, y: 265, w: 110, h: 90 },
+        { x: 270, y: 275, w: 95, h: 80 },
+      ],
+      trees: [
+        { x: 740, y: 390, size: 0.9, type: "pine" },
+        { x: 815, y: 402, size: 0.85, type: "round" },
+      ],
+      suspectSpots: [
+        { x: 145, y: 380, label: "Rusty Chemical Drums" },
+        { x: 320, y: 375, label: "Smokestack Soot" },
+        { x: 540, y: 465, label: "Harbor Fuel Leak" },
+      ],
+    },
+    3: {
+      name: "Smoggy Metropolis",
+      skyTop: "#3f3f46",
+      skyMid: "#71717a",
+      skyBot: "#d4d4d8",
+      ground: "#27272a",
+      riverX: 700,
+      roads: [
+        { x: 0, y: 390, w: 900, h: 42 },
+        { x: 0, y: 480, w: 900, h: 36 },
+        { x: 390, y: 330, w: 44, h: 210 },
+      ],
+      factories: [
+        { x: 80, y: 255, w: 120, h: 95 },
+        { x: 480, y: 265, w: 105, h: 85 },
+      ],
+      trees: [
+        { x: 290, y: 370, size: 0.8, type: "round" },
+        { x: 830, y: 375, size: 0.85, type: "pine" },
+      ],
+      suspectSpots: [
+        { x: 150, y: 410, label: "Exhaust Cloud" },
+        { x: 412, y: 460, label: "Overflowing Dumpster" },
+        { x: 690, y: 430, label: "Storm Drain Runoff" },
+      ],
+    },
+    4: {
+      name: "Chemical Valley",
+      skyTop: "#365314",
+      skyMid: "#65a30d",
+      skyBot: "#d9f99d",
+      ground: "#293818",
+      riverX: 300,
+      roads: [{ x: 0, y: 440, w: 900, h: 36 }],
+      factories: [
+        { x: 520, y: 260, w: 125, h: 95 },
+        { x: 700, y: 275, w: 100, h: 80 },
+      ],
+      trees: [
+        { x: 95, y: 385, size: 0.9, type: "pine" },
+        { x: 165, y: 400, size: 0.8, type: "round" },
+      ],
+      suspectSpots: [
+        { x: 315, y: 415, label: "Greenish River Foam" },
+        { x: 580, y: 385, label: "Leaking Vat" },
+        { x: 750, y: 455, label: "Buried Waste" },
+      ],
+    },
+    5: {
+      name: "Toxic Wasteland",
+      skyTop: "#451a03",
+      skyMid: "#92400e",
+      skyBot: "#fde68a",
+      ground: "#3b2314",
+      riverX: 600,
+      roads: [
+        { x: 0, y: 425, w: 900, h: 34 },
+        { x: 160, y: 335, w: 36, h: 205 },
+      ],
+      factories: [
+        { x: 240, y: 260, w: 115, h: 95 },
+        { x: 410, y: 270, w: 105, h: 85 },
+      ],
+      trees: [{ x: 80, y: 390, size: 0.75, type: "pine" }],
+      suspectSpots: [
+        { x: 180, y: 445, label: "Hazard Barrel" },
+        { x: 330, y: 390, label: "Ash Pile" },
+        { x: 615, y: 470, label: "Sludge Outflow" },
+      ],
+    },
+    6: {
+      name: "Oceanic Dead Zone",
+      skyTop: "#0f172a",
+      skyMid: "#1e3a5f",
+      skyBot: "#64748b",
+      ground: "#1e293b",
+      riverX: 450,
+      roads: [{ x: 0, y: 470, w: 900, h: 32 }],
+      factories: [
+        { x: 100, y: 265, w: 110, h: 90 },
+        { x: 690, y: 265, w: 110, h: 90 },
+      ],
+      trees: [{ x: 260, y: 382, size: 0.85, type: "round" }],
+      suspectSpots: [
+        { x: 165, y: 410, label: "Plastic Netting" },
+        { x: 455, y: 405, label: "Massive Oil Slick" },
+        { x: 745, y: 430, label: "Chemical Outfall" },
+      ],
+    },
+  };
+
+  function getActiveMap() {
+    return LEVEL_MAPS[selectedLevel] || LEVEL_MAPS[1];
+  }
+
   // Keyboard input state
   const keys = new Set();
   window.addEventListener("keydown", (e) => {
@@ -222,10 +365,11 @@
 
   // Drawing helpers
   function drawSkyAndSun(time) {
+    const map = getActiveMap();
     const sky = ctx.createLinearGradient(0, 0, 0, height * 0.72);
-    sky.addColorStop(0, "#1e6fa8");
-    sky.addColorStop(0.5, "#59b5d9");
-    sky.addColorStop(1, "#c9f2dc");
+    sky.addColorStop(0, map.skyTop);
+    sky.addColorStop(0.5, map.skyMid);
+    sky.addColorStop(1, map.skyBot);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
 
@@ -323,16 +467,22 @@
     ctx.fill();
 
     // Winding sparkling river
-    const riverGrad = ctx.createLinearGradient(350, 360, 520, height);
+    const rxBase = getActiveMap().riverX;
+    const riverGrad = ctx.createLinearGradient(rxBase - 80, 360, rxBase + 90, height);
     riverGrad.addColorStop(0, "#38bdf8");
     riverGrad.addColorStop(0.5, "#0ea5e9");
     riverGrad.addColorStop(1, "#0369a1");
+
+    // Foreground ground
+    ctx.fillStyle = getActiveMap().ground;
+    ctx.fillRect(0, 365, width, height - 365);
+
     ctx.fillStyle = riverGrad;
     ctx.beginPath();
-    ctx.moveTo(430, 362);
-    ctx.bezierCurveTo(380, 415, 530, 460, 310, height);
-    ctx.lineTo(540, height);
-    ctx.bezierCurveTo(640, 460, 440, 415, 475, 362);
+    ctx.moveTo(rxBase, 362);
+    ctx.bezierCurveTo(rxBase - 50, 415, rxBase + 100, 460, rxBase - 120, height);
+    ctx.lineTo(rxBase + 110, height);
+    ctx.bezierCurveTo(rxBase + 210, 460, rxBase + 10, 415, rxBase + 45, 362);
     ctx.closePath();
     ctx.fill();
 
@@ -342,28 +492,94 @@
     for (let i = 0; i < 6; i++) {
       const y = 390 + i * 26;
       const offset = Math.sin(time * 2.2 + i) * 14;
-      const rx = 435 + i * 6 + offset;
+      const rx = rxBase + 5 + i * 6 + offset;
       ctx.beginPath();
       ctx.moveTo(rx - 18, y);
       ctx.lineTo(rx + 18, y);
       ctx.stroke();
     }
+  }
 
-    // Foreground meadow banks
-    ctx.fillStyle = "#1b6547";
-    ctx.beginPath();
-    ctx.moveTo(0, 425);
-    ctx.quadraticCurveTo(180, 405, 340, height);
-    ctx.lineTo(0, height);
-    ctx.closePath();
-    ctx.fill();
+  function drawRoads(roads) {
+    for (const r of roads) {
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      if (r.w > r.h) {
+        ctx.moveTo(r.x, r.y + r.h / 2);
+        ctx.lineTo(r.x + r.w, r.y + r.h / 2);
+      } else {
+        ctx.moveTo(r.x + r.w / 2, r.y);
+        ctx.lineTo(r.x + r.w / 2, r.y + r.h);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
 
-    ctx.beginPath();
-    ctx.moveTo(width, 415);
-    ctx.quadraticCurveTo(720, 405, 560, height);
-    ctx.lineTo(width, height);
-    ctx.closePath();
-    ctx.fill();
+  function drawFactories(factories, time) {
+    for (const f of factories) {
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(f.x, f.y, f.w, f.h);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(f.x, f.y, f.w, 12);
+
+      const c1x = f.x + 18;
+      const c2x = f.x + f.w - 30;
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(c1x, f.y - 34, 14, 34);
+      ctx.fillRect(c2x, f.y - 26, 12, 26);
+
+      for (let i = 0; i < 3; i++) {
+        const rise = (time * 18 + i * 16) % 48;
+        const alpha = Math.max(0, 0.55 - rise / 90);
+        ctx.fillStyle = `rgba(148, 163, 184, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(c1x + 7 + Math.sin(time * 2 + i) * 6, f.y - 38 - rise, 8 + rise * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#fde047";
+      for (let wx = f.x + 14; wx < f.x + f.w - 18; wx += 22) {
+        ctx.fillRect(wx, f.y + 24, 12, 14);
+      }
+    }
+  }
+
+  function drawSuspectSpots(spots, time) {
+    for (const s of spots) {
+      const pulse = 1 + Math.sin(time * 4) * 0.18;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.85)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(234, 179, 8, 0.9)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 13px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("?", 0, 1);
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fillRect(-58, -34, 116, 18);
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "11px 'Segoe UI', sans-serif";
+      ctx.fillText(s.label, 0, -25);
+
+      ctx.restore();
+    }
   }
 
   function drawTree(x, y, size, type) {
@@ -565,6 +781,7 @@
   }
 
   function render(time) {
+    const map = getActiveMap();
     drawSkyAndSun(time);
 
     for (const c of clouds) {
@@ -574,14 +791,17 @@
     drawBirds(time);
     drawMountains();
     drawHillsAndRiver(time);
+    drawRoads(map.roads);
+    drawFactories(map.factories, time);
 
-    for (const t of trees) {
+    for (const t of map.trees) {
       drawTree(t.x, t.y, t.size, t.type);
     }
 
     drawParticles();
 
     if (screenState === "playing") {
+      drawSuspectSpots(map.suspectSpots, time);
       drawPlayer();
     }
   }
