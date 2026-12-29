@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pollution Detection</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <h1>Pollution Detection</h1>
+      <p class="subtitle">Phase 1 &mdash; HTML5 Canvas Setup</p>
+    </header>
+
+    <main class="canvas-wrapper">
+      <canvas id="gameCanvas" width="900" height="540" aria-label="Pollution Detection Game Canvas">
+        Your browser does not support the HTML5 Canvas element.
+      </canvas>
+    </main>
+
+    <footer class="app-footer">
+      <span id="statusText">Status: Initializing...</span>
+      <span id="fpsCounter">FPS: --</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
