@@ -182,30 +182,36 @@
       ],
     },
     4: {
-      name: "Chemical Valley",
-      skyTop: "#365314",
-      skyMid: "#65a30d",
-      skyBot: "#d9f99d",
-      ground: "#293818",
-      riverX: 300,
-      roads: [{ x: 0, y: 440, w: 900, h: 36 }],
+      name: "Toxic City",
+      skyTop: "#27272a",
+      skyMid: "#52525b",
+      skyBot: "#a1a1aa",
+      ground: "#1f2937",
+      riverX: 760,
+      roads: [
+        { x: 0, y: 405, w: 900, h: 40 },
+        { x: 0, y: 485, w: 900, h: 36 },
+      ],
       factories: [
+        { x: 110, y: 255, w: 120, h: 95 },
         { x: 520, y: 260, w: 125, h: 95 },
-        { x: 700, y: 275, w: 100, h: 80 },
       ],
       trees: [
-        { x: 95, y: 385, size: 0.9, type: "pine" },
-        { x: 165, y: 400, size: 0.8, type: "round" },
+        { x: 355, y: 382, size: 0.75, type: "round" },
+      ],
+      vehicles: [
+        { x: 120, y: 416, speed: 95, color: "#ef4444" },
+        { x: 540, y: 494, speed: -115, color: "#f59e0b" },
+        { x: 760, y: 416, speed: 80, color: "#3b82f6" },
       ],
       suspectSpots: [
-        { x: 315, y: 415, label: "Greenish River Foam" },
-        { x: 580, y: 385, label: "Leaking Vat" },
-        { x: 750, y: 455, label: "Buried Waste" },
+        { x: 170, y: 375, label: "Factory Smokestack", type: "air" },
+        { x: 480, y: 435, label: "Diesel Truck Exhaust", type: "air" },
+        { x: 640, y: 470, label: "Steam Manhole", type: "air", isDecoy: true },
       ],
       trails: [
-        { from: { x: 580, y: 275 }, to: { x: 580, y: 385 }, type: "air" },
-        { from: { x: 580, y: 385 }, to: { x: 315, y: 415 }, type: "water" },
-        { from: { x: 580, y: 385 }, to: { x: 750, y: 455 }, type: "land" },
+        { from: { x: 170, y: 255 }, to: { x: 170, y: 375 }, type: "air" },
+        { from: { x: 580, y: 260 }, to: { x: 480, y: 435 }, type: "air" },
       ],
     },
     5: {
@@ -745,9 +751,10 @@
       for (let i = 0; i < 3; i++) {
         const rise = (time * 18 + i * 16) % 48;
         const alpha = Math.max(0, 0.55 - rise / 90);
+        const drift = windDir * rise * 0.7;
         ctx.fillStyle = `rgba(148, 163, 184, ${alpha})`;
         ctx.beginPath();
-        ctx.arc(c1x + 7 + Math.sin(time * 2 + i) * 6, f.y - 38 - rise, 8 + rise * 0.18, 0, Math.PI * 2);
+        ctx.arc(c1x + 7 + drift + Math.sin(time * 2 + i) * 4, f.y - 38 - rise, 8 + rise * 0.18, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -766,14 +773,14 @@
       ctx.lineCap = "round";
 
       if (t.type === "air") {
-        // Wavy smoke-like air pollution trail
+        // Wavy smoke-like air pollution trail reacting to windDir
         ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
         ctx.lineWidth = 5;
         ctx.setLineDash([10, 12]);
         ctx.lineDashOffset = -time * 24;
         ctx.beginPath();
         ctx.moveTo(t.from.x, t.from.y);
-        const midX = (t.from.x + t.to.x) / 2 + Math.sin(time * 2) * 14;
+        const midX = (t.from.x + t.to.x) / 2 + windDir * 42 + Math.sin(time * 2) * 8;
         const midY = (t.from.y + t.to.y) / 2 - 14;
         ctx.quadraticCurveTo(midX, midY, t.to.x, t.to.y);
         ctx.stroke();
@@ -991,7 +998,21 @@
     updateScannerHud();
   }
 
+  // Changing wind direction (-1 left to +1 right)
+  let windDir = 0.5;
+
+  function updateVehicles(dt) {
+    const vehicles = getActiveMap().vehicles;
+    if (!vehicles) return;
+    for (const v of vehicles) {
+      v.x += v.speed * dt;
+      if (v.speed > 0 && v.x > width + 50) v.x = -50;
+      if (v.speed < 0 && v.x < -50) v.x = width + 50;
+    }
+  }
+
   function update(dt) {
+    windDir = Math.sin(performance.now() * 0.00045);
     for (const c of clouds) {
       c.x += c.speed * dt;
       if (c.x - 80 > width) c.x = -120;
@@ -1013,6 +1034,7 @@
     if (screenState === "playing") {
       updatePlayer(dt);
       updateScanner(dt);
+      updateVehicles(dt);
       updateTutorial();
     }
   }
@@ -1098,6 +1120,26 @@
     ctx.restore();
   }
 
+  function drawVehicles(vehicles) {
+    if (!vehicles) return;
+    for (const v of vehicles) {
+      ctx.save();
+      ctx.translate(v.x, v.y);
+      ctx.fillStyle = v.color;
+      ctx.beginPath();
+      ctx.roundRect(-20, -10, 40, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(-10, -8, 20, 7);
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(-11, 8, 5, 0, Math.PI * 2);
+      ctx.arc(11, 8, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function render(time) {
     const map = getActiveMap();
     drawSkyAndSun(time);
@@ -1110,6 +1152,7 @@
     drawMountains();
     drawHillsAndRiver(time);
     drawRoads(map.roads);
+    drawVehicles(map.vehicles);
     drawFactories(map.factories, time);
 
     for (const t of map.trees) {
