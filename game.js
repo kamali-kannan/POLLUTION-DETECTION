@@ -138,14 +138,15 @@
         { x: 815, y: 402, size: 0.85, type: "round" },
       ],
       suspectSpots: [
-        { x: 145, y: 380, label: "Rusty Chemical Drums" },
-        { x: 320, y: 375, label: "Smokestack Soot" },
-        { x: 540, y: 465, label: "Harbor Fuel Leak" },
+        { x: 145, y: 380, label: "Harmless Steam Vent", type: "air", isDecoy: true },
+        { x: 320, y: 375, label: "Old Rusty Anchor", type: "land", isDecoy: true },
+        { x: 540, y: 465, label: "Harbor Fuel Leak", type: "water", isMain: true },
       ],
       trails: [
-        { from: { x: 315, y: 275 }, to: { x: 320, y: 375 }, type: "air" },
+        { from: { x: 315, y: 275 }, to: { x: 145, y: 380 }, type: "air" },
+        { from: { x: 145, y: 320 }, to: { x: 320, y: 375 }, type: "land" },
         { from: { x: 145, y: 380 }, to: { x: 540, y: 465 }, type: "water" },
-        { from: { x: 145, y: 320 }, to: { x: 145, y: 380 }, type: "land" },
+        { from: { x: 320, y: 375 }, to: { x: 540, y: 465 }, type: "water" },
       ],
     },
     3: {
@@ -352,9 +353,9 @@
   function updateScannerHud() {
     const pct = Math.max(0, Math.min(100, (scanner.energy / scanner.maxEnergy) * 100));
     energyFill.style.width = `${pct}%`;
-    const spots = getActiveMap().suspectSpots;
-    const investigatedCount = spots.filter((s) => s.investigated).length;
-    cluesCounter.textContent = `Investigated: ${investigatedCount}/${spots.length}`;
+    const targets = getActiveMap().suspectSpots.filter((s) => !s.isDecoy);
+    const investigatedCount = targets.filter((s) => s.investigated).length;
+    cluesCounter.textContent = `Sources: ${investigatedCount}/${targets.length}`;
   }
 
   let activeSpot = null;
@@ -379,6 +380,18 @@
     activeSpot = nearby;
     activeSpot.type = inferSpotType(nearby, map.trails);
     invTitle.textContent = nearby.label;
+
+    if (nearby.isDecoy) {
+      nearby.investigated = true;
+      invDesc.textContent = `"${nearby.label}" looked suspicious on the scanner, but it's a misleading signal—not the main pollution source!`;
+      invFeedback.textContent = "Decoy cleared. Follow the competing trails to find the real source.";
+      invFeedback.className = "inv-feedback err";
+      invChoices.forEach((btn) => (btn.disabled = true));
+      closeInvBtn.classList.remove("hidden");
+      investigationModal.classList.remove("hidden");
+      return;
+    }
+
     invDesc.textContent = `You found evidence at "${nearby.label}". Inspect the trail and surroundings to classify this pollution source.`;
     invFeedback.textContent = "";
     invFeedback.className = "inv-feedback";
@@ -399,8 +412,8 @@
         closeInvBtn.classList.remove("hidden");
         updateScannerHud();
 
-        const spots = getActiveMap().suspectSpots;
-        if (spots.every((s) => s.investigated)) {
+        const targets = getActiveMap().suspectSpots.filter((s) => !s.isDecoy);
+        if (targets.every((s) => s.investigated)) {
           unlockNextLevel(selectedLevel);
           statusText.textContent = `Status: Level ${selectedLevel} Cleared!`;
           completeTitle.textContent = `Level ${selectedLevel} Complete!`;
