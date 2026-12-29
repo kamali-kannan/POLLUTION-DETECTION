@@ -112,15 +112,35 @@
               <span class="level-name">Riverside Park</span>
               <span class="level-diff easy">Easy</span>
             </button>
-            <button class="level-card" type="button" data-level="2" data-name="Industrial Harbor">
+            <button class="level-card locked" type="button" data-level="2" data-name="Industrial Harbor" disabled>
               <span class="level-num">Level 2</span>
               <span class="level-name">Industrial Harbor</span>
-              <span class="level-diff medium">Medium</span>
+              <span class="level-diff easy">Easy</span>
+              <span class="lock-badge">&#128274; Locked</span>
             </button>
-            <button class="level-card" type="button" data-level="3" data-name="Smoggy Metropolis">
+            <button class="level-card locked" type="button" data-level="3" data-name="Smoggy Metropolis" disabled>
               <span class="level-num">Level 3</span>
               <span class="level-name">Smoggy Metropolis</span>
+              <span class="level-diff medium">Medium</span>
+              <span class="lock-badge">&#128274; Locked</span>
+            </button>
+            <button class="level-card locked" type="button" data-level="4" data-name="Chemical Valley" disabled>
+              <span class="level-num">Level 4</span>
+              <span class="level-name">Chemical Valley</span>
+              <span class="level-diff medium">Medium</span>
+              <span class="lock-badge">&#128274; Locked</span>
+            </button>
+            <button class="level-card locked" type="button" data-level="5" data-name="Toxic Wasteland" disabled>
+              <span class="level-num">Level 5</span>
+              <span class="level-name">Toxic Wasteland</span>
               <span class="level-diff hard">Hard</span>
+              <span class="lock-badge">&#128274; Locked</span>
+            </button>
+            <button class="level-card locked" type="button" data-level="6" data-name="Oceanic Dead Zone" disabled>
+              <span class="level-num">Level 6</span>
+              <span class="level-name">Oceanic Dead Zone</span>
+              <span class="level-diff expert">Expert</span>
+              <span class="lock-badge">&#128274; Locked</span>
             </button>
           </div>
           <button id="closeLevelSelectBtn" class="btn btn-secondary" type="button">
@@ -132,9 +152,14 @@
       <!-- Minimal In-Game Top Bar (placeholder for Phase 3) -->
       <div id="gameHud" class="game-hud hidden">
         <span id="hudLevelText">Level 1 &mdash; Riverside Park</span>
-        <button id="backToTitleBtn" class="btn btn-small" type="button">
-          Title Screen
-        </button>
+        <div class="hud-actions">
+          <button id="completeLevelBtn" class="btn btn-small btn-complete" type="button">
+            Complete Level
+          </button>
+          <button id="backToTitleBtn" class="btn btn-small" type="button">
+            Title Screen
+          </button>
+        </div>
       </div>
     </main>
 

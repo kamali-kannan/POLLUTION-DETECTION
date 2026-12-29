@@ -269,6 +269,44 @@ body {
   color: #fca5a5;
 }
 
+.level-diff.expert {
+  background: rgba(192, 132, 252, 0.22);
+  color: #e9d5ff;
+}
+
+.level-card.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-color: rgba(148, 163, 184, 0.25);
+  background: rgba(10, 30, 38, 0.75);
+}
+
+.level-card.locked:hover {
+  transform: none;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+.lock-badge {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.hud-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-complete {
+  background: rgba(16, 185, 129, 0.85);
+  border-color: #6ee7b7;
+  color: #ffffff;
+}
+
+.btn-complete:hover {
+  background: rgba(5, 150, 105, 0.95);
+}
+
 /* Minimal in-game HUD */
 .game-hud {
   position: absolute;

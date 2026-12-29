@@ -20,6 +20,7 @@
   const levelSelectBtn = document.getElementById("levelSelectBtn");
   const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
   const closeLevelSelectBtn = document.getElementById("closeLevelSelectBtn");
+  const completeLevelBtn = document.getElementById("completeLevelBtn");
   const backToTitleBtn = document.getElementById("backToTitleBtn");
   const levelCards = document.querySelectorAll(".level-card");
 
@@ -32,9 +33,38 @@
   const height = canvas.height;
 
   // Game state
-  let screenState = "title"; // "title" | "playing"
+  let screenState = "title"; // "title" | "storyline" | "playing"
   let selectedLevel = 1;
   let selectedLevelName = "Riverside Park";
+  const TOTAL_LEVELS = 6;
+  const STORAGE_KEY = "pollutionDetectiveMaxUnlocked";
+  let maxUnlockedLevel = Math.max(
+    1,
+    Math.min(TOTAL_LEVELS, Number(localStorage.getItem(STORAGE_KEY)) || 1)
+  );
+
+  function syncLevelCards() {
+    levelCards.forEach((card) => {
+      const lvl = Number(card.dataset.level);
+      const isUnlocked = lvl <= maxUnlockedLevel;
+      card.disabled = !isUnlocked;
+      card.classList.toggle("locked", !isUnlocked);
+      const lockBadge = card.querySelector(".lock-badge");
+      if (lockBadge) {
+        lockBadge.classList.toggle("hidden", isUnlocked);
+      }
+    });
+  }
+
+  function unlockNextLevel(completedLevel) {
+    if (completedLevel >= maxUnlockedLevel && maxUnlockedLevel < TOTAL_LEVELS) {
+      maxUnlockedLevel = completedLevel + 1;
+      localStorage.setItem(STORAGE_KEY, String(maxUnlockedLevel));
+      syncLevelCards();
+    }
+  }
+
+  syncLevelCards();
 
   // Environmental background entities
   const clouds = [
@@ -117,8 +147,29 @@
     levelSelectModal.classList.add("hidden");
   });
 
+  completeLevelBtn.addEventListener("click", () => {
+    const justCompleted = selectedLevel;
+    unlockNextLevel(justCompleted);
+
+    if (justCompleted < TOTAL_LEVELS) {
+      selectedLevel = justCompleted + 1;
+      const nextCard = document.querySelector(`.level-card[data-level="${selectedLevel}"]`);
+      if (nextCard) {
+        selectedLevelName = nextCard.dataset.name;
+        levelCards.forEach((c) => c.classList.remove("selected"));
+        nextCard.classList.add("selected");
+      }
+      selectedLevelLabel.textContent = `Selected: Level ${selectedLevel} \u2014 ${selectedLevelName}`;
+      hudLevelText.textContent = `Level ${selectedLevel} \u2014 ${selectedLevelName}`;
+      statusText.textContent = `Status: Level ${justCompleted} Complete! Unlocked Level ${selectedLevel}`;
+    } else {
+      statusText.textContent = "Status: All 6 Levels Completed!";
+    }
+  });
+
   levelCards.forEach((card) => {
     card.addEventListener("click", () => {
+      if (card.disabled) return;
       levelCards.forEach((c) => c.classList.remove("selected"));
       card.classList.add("selected");
       selectedLevel = Number(card.dataset.level);
