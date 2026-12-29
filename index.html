@@ -197,7 +197,21 @@
           <p class="inv-desc">Take a breather. The timer is paused.</p>
           <div class="story-actions">
             <button id="resumeBtn" class="btn btn-primary" type="button">Resume</button>
+            <button id="pauseRestartBtn" class="btn btn-secondary" type="button">Restart</button>
             <button id="pauseTitleBtn" class="btn btn-secondary" type="button">Title Screen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Restart Confirmation Modal -->
+      <section id="restartConfirmModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="restartTitle">
+        <div class="modal-card">
+          <span class="story-badge">Confirm Restart</span>
+          <h2 id="restartTitle">Restart Level?</h2>
+          <p class="inv-desc">Your current score, timer, and investigation progress for this level will be reset.</p>
+          <div class="story-actions">
+            <button id="confirmRestartBtn" class="btn btn-primary" type="button">Yes, Restart</button>
+            <button id="cancelRestartBtn" class="btn btn-secondary" type="button">Cancel</button>
           </div>
         </div>
       </section>

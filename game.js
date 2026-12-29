@@ -21,7 +21,11 @@
   const completeScore = document.getElementById("completeScore");
   const pauseModal = document.getElementById("pauseModal");
   const resumeBtn = document.getElementById("resumeBtn");
+  const pauseRestartBtn = document.getElementById("pauseRestartBtn");
   const pauseTitleBtn = document.getElementById("pauseTitleBtn");
+  const restartConfirmModal = document.getElementById("restartConfirmModal");
+  const confirmRestartBtn = document.getElementById("confirmRestartBtn");
+  const cancelRestartBtn = document.getElementById("cancelRestartBtn");
   const loseModal = document.getElementById("loseModal");
   const loseTitle = document.getElementById("loseTitle");
   const loseSummary = document.getElementById("loseSummary");
@@ -427,9 +431,23 @@
   }
 
   resumeBtn.addEventListener("click", togglePause);
+  pauseRestartBtn.addEventListener("click", () => {
+    pauseModal.classList.add("hidden");
+    restartConfirmModal.classList.remove("hidden");
+  });
+  cancelRestartBtn.addEventListener("click", () => {
+    restartConfirmModal.classList.add("hidden");
+    pauseModal.classList.remove("hidden");
+  });
+  confirmRestartBtn.addEventListener("click", () => {
+    restartConfirmModal.classList.add("hidden");
+    resetLevelProgress();
+    statusText.textContent = `Status: Playing Level ${selectedLevel}`;
+  });
   pauseTitleBtn.addEventListener("click", () => {
     isPaused = false;
     pauseModal.classList.add("hidden");
+    restartConfirmModal.classList.add("hidden");
     backToTitleBtn.click();
   });
 
@@ -608,6 +626,9 @@
 
   // UI Event Handlers
   startGameBtn.addEventListener("click", () => {
+    if (selectedLevel > maxUnlockedLevel) {
+      selectedLevel = 1;
+    }
     screenState = "storyline";
     titleScreen.classList.add("hidden");
     storylineScreen.classList.remove("hidden");
