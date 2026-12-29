@@ -29,8 +29,20 @@
     return;
   }
 
-  const width = canvas.width;
-  const height = canvas.height;
+  const LOGICAL_WIDTH = 900;
+  const LOGICAL_HEIGHT = 540;
+  const width = LOGICAL_WIDTH;
+  const height = LOGICAL_HEIGHT;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = LOGICAL_WIDTH * dpr;
+    canvas.height = LOGICAL_HEIGHT * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
 
   // Game state
   let screenState = "title"; // "title" | "storyline" | "playing"
