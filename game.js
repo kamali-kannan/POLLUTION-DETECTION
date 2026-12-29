@@ -15,7 +15,10 @@
   const energyFill = document.getElementById("energyFill");
   const healthFill = document.getElementById("healthFill");
   const timerDisplay = document.getElementById("timerDisplay");
+  const scoreDisplay = document.getElementById("scoreDisplay");
   const cluesCounter = document.getElementById("cluesCounter");
+  const completeStars = document.getElementById("completeStars");
+  const completeScore = document.getElementById("completeScore");
   const pauseModal = document.getElementById("pauseModal");
   const resumeBtn = document.getElementById("resumeBtn");
   const pauseTitleBtn = document.getElementById("pauseTitleBtn");
@@ -303,6 +306,7 @@
   };
 
   let timeRemaining = 60;
+  let score = 0;
   let isPaused = false;
   let isGameOver = false;
 
@@ -451,6 +455,7 @@
     player.health = player.maxHealth;
     player.invulnTimer = 0;
     timeRemaining = LEVEL_TIME_LIMITS[selectedLevel] || 60;
+    score = 0;
     isPaused = false;
     isGameOver = false;
     pauseModal.classList.add("hidden");
@@ -469,6 +474,7 @@
     const secs = Math.max(0, Math.ceil(timeRemaining));
     timerDisplay.textContent = `Time: ${secs}s`;
     timerDisplay.classList.toggle("low", secs <= 15);
+    scoreDisplay.textContent = `Score: ${score}`;
     const targets = getActiveMap().suspectSpots.filter((s) => !s.isDecoy);
     const investigatedCount = targets.filter((s) => s.investigated).length;
     cluesCounter.textContent = `Sources: ${investigatedCount}/${targets.length}`;
@@ -522,7 +528,8 @@
       const choice = btn.dataset.choice;
       if (choice === activeSpot.type) {
         activeSpot.investigated = true;
-        invFeedback.textContent = "Correct! Pollution source identified and logged.";
+        score += 150;
+        invFeedback.textContent = "Correct! +150 pts — Pollution source identified.";
         invFeedback.className = "inv-feedback ok";
         invChoices.forEach((b) => (b.disabled = true));
         closeInvBtn.classList.remove("hidden");
@@ -530,6 +537,15 @@
 
         const targets = getActiveMap().suspectSpots.filter((s) => !s.isDecoy);
         if (targets.every((s) => s.investigated)) {
+          const safetyBonus = Math.round(player.health * 2);
+          const timeBonus = Math.ceil(timeRemaining) * 3;
+          score += safetyBonus + timeBonus;
+          updateScannerHud();
+
+          const stars = player.health >= 80 ? 3 : player.health >= 45 ? 2 : 1;
+          completeStars.textContent = "\u2605".repeat(stars) + "\u2606".repeat(3 - stars);
+          completeScore.textContent = `Final Score: ${score} (Safety +${safetyBonus}, Time +${timeBonus})`;
+
           unlockNextLevel(selectedLevel);
           statusText.textContent = `Status: Level ${selectedLevel} Cleared!`;
           completeTitle.textContent =
@@ -1119,6 +1135,7 @@
           const dist = Math.hypot(s.x - player.x, s.y - player.y);
           if (dist <= scanner.radius) {
             s.revealed = true;
+            score += 50;
           }
         }
       }
