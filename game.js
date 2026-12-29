@@ -78,7 +78,36 @@
 
   syncLevelCards();
 
-  // Environmental background entities
+  // Keyboard input state
+  const keys = new Set();
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+      if (screenState === "playing") e.preventDefault();
+    }
+    keys.add(e.code);
+  });
+  window.addEventListener("keyup", (e) => {
+    keys.delete(e.code);
+  });
+
+  // Environmental Detective character
+  const player = {
+    x: width / 2,
+    y: 430,
+    width: 36,
+    height: 56,
+    speed: 220,
+    facing: 1, // 1 = right, -1 = left
+    isMoving: false,
+    animTime: 0,
+  };
+
+  const BOUNDS = {
+    minX: 28,
+    maxX: width - 28,
+    minY: 340,
+    maxY: height - 20,
+  };
   const clouds = [
     { x: 110, y: 78, scale: 1.0, speed: 14 },
     { x: 420, y: 58, scale: 1.25, speed: 10 },
@@ -398,6 +427,38 @@
     }
   }
 
+  function updatePlayer(dt) {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys.has("ArrowLeft") || keys.has("KeyA")) dx -= 1;
+    if (keys.has("ArrowRight") || keys.has("KeyD")) dx += 1;
+    if (keys.has("ArrowUp") || keys.has("KeyW")) dy -= 1;
+    if (keys.has("ArrowDown") || keys.has("KeyS")) dy += 1;
+
+    player.isMoving = dx !== 0 || dy !== 0;
+
+    if (player.isMoving) {
+      const len = Math.hypot(dx, dy);
+      dx /= len;
+      dy /= len;
+
+      if (dx !== 0) {
+        player.facing = dx > 0 ? 1 : -1;
+      }
+
+      player.x += dx * player.speed * dt;
+      player.y += dy * player.speed * dt;
+      player.animTime += dt * 10;
+    } else {
+      player.animTime += dt * 2.5;
+    }
+
+    // Clamp to movement boundaries
+    player.x = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, player.x));
+    player.y = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, player.y));
+  }
+
   function update(dt) {
     for (const c of clouds) {
       c.x += c.speed * dt;
@@ -416,6 +477,91 @@
       if (p.x > width + 10) p.x = -10;
       if (p.y < 180) p.y = height + 10;
     }
+
+    if (screenState === "playing") {
+      updatePlayer(dt);
+    }
+  }
+
+  function drawPlayer() {
+    const walkSwing = player.isMoving ? Math.sin(player.animTime) * 7 : 0;
+    const bob = player.isMoving
+      ? Math.abs(Math.sin(player.animTime)) * 3
+      : Math.sin(player.animTime) * 1.2;
+
+    ctx.save();
+    ctx.translate(player.x, player.y - bob);
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, bob + 2, 16, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.scale(player.facing, 1);
+
+    // Legs
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-5, -14);
+    ctx.lineTo(-5 + walkSwing, 0);
+    ctx.moveTo(5, -14);
+    ctx.lineTo(5 - walkSwing, 0);
+    ctx.stroke();
+
+    // Eco-detective trench coat
+    ctx.fillStyle = "#15803d";
+    ctx.beginPath();
+    ctx.moveTo(-12, -36);
+    ctx.lineTo(12, -36);
+    ctx.lineTo(15, -12);
+    ctx.lineTo(-15, -12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Coat belt
+    ctx.fillStyle = "#14532d";
+    ctx.fillRect(-13, -24, 26, 4);
+
+    // Head
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath();
+    ctx.arc(0, -45, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eye
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(4, -46, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Detective hat
+    ctx.fillStyle = "#064e3b";
+    ctx.fillRect(-14, -54, 28, 4);
+    ctx.beginPath();
+    ctx.roundRect(-9, -63, 18, 10, 3);
+    ctx.fill();
+
+    // Magnifying glass in hand
+    const armSwing = player.isMoving ? -walkSwing * 0.6 : 0;
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(10, -28);
+    ctx.lineTo(18, -22 + armSwing);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2.5;
+    ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
+    ctx.beginPath();
+    ctx.arc(21, -20 + armSwing, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   function render(time) {
@@ -436,22 +582,7 @@
     drawParticles();
 
     if (screenState === "playing") {
-      ctx.save();
-      ctx.fillStyle = "rgba(6, 26, 36, 0.55)";
-      ctx.fillRect(width / 2 - 220, height / 2 - 44, 440, 88);
-      ctx.strokeStyle = "rgba(110, 231, 183, 0.7)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(width / 2 - 220, height / 2 - 44, 440, 88);
-
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 24px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-      ctx.fillText(`Level ${selectedLevel}: ${selectedLevelName}`, width / 2, height / 2 - 12);
-      ctx.fillStyle = "#a7f3d0";
-      ctx.font = "15px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-      ctx.fillText("Gameplay scene ready for Phase 3!", width / 2, height / 2 + 18);
-      ctx.restore();
+      drawPlayer();
     }
   }
 
