@@ -174,8 +174,8 @@
 
       <!-- Level Completion Screen -->
       <section id="levelCompleteModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="completeTitle">
-        <div class="modal-card">
-          <span class="story-badge">Case Solved</span>
+        <div id="completeCard" class="modal-card">
+          <span id="completeBadge" class="story-badge">Case Solved</span>
           <h2 id="completeTitle">Level 1 Complete!</h2>
           <span id="completeStars" class="star-rating" aria-label="Level Rating">&#9733;&#9733;&#9733;</span>
           <p id="completeSummary" class="inv-desc">
@@ -183,7 +183,7 @@
           </p>
           <p id="completeScore" class="final-score">Final Score: 0</p>
           <div class="story-actions">
-            <button id="completeTitleBtn" class="btn btn-secondary" type="button">Title Screen</button>
+            <button id="completeTitleBtn" class="btn btn-secondary" type="button">Main Menu</button>
             <button id="nextLevelBtn" class="btn btn-primary" type="button">Next Level</button>
           </div>
         </div>
@@ -224,9 +224,10 @@
           <p id="loseSummary" class="inv-desc">
             Pollution spread before the investigation could be completed.
           </p>
+          <p id="loseStats" class="final-score">Score: 0 | Sources: 0/1</p>
           <div class="story-actions">
             <button id="retryLevelBtn" class="btn btn-primary" type="button">Retry Level</button>
-            <button id="loseTitleBtn" class="btn btn-secondary" type="button">Title Screen</button>
+            <button id="loseTitleBtn" class="btn btn-secondary" type="button">Main Menu</button>
           </div>
         </div>
       </section>

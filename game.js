@@ -29,8 +29,11 @@
   const loseModal = document.getElementById("loseModal");
   const loseTitle = document.getElementById("loseTitle");
   const loseSummary = document.getElementById("loseSummary");
+  const loseStats = document.getElementById("loseStats");
   const retryLevelBtn = document.getElementById("retryLevelBtn");
   const loseTitleBtn = document.getElementById("loseTitleBtn");
+  const completeCard = document.getElementById("completeCard");
+  const completeBadge = document.getElementById("completeBadge");
   const investigationModal = document.getElementById("investigationModal");
   const invTitle = document.getElementById("invTitle");
   const invDesc = document.getElementById("invDesc");
@@ -424,6 +427,9 @@
       reason === "health"
         ? "Too much exposure to toxic hazards. Retreat and try again!"
         : "Pollution spread before the investigation could be completed.";
+    const targets = getActiveMap().suspectSpots.filter((s) => !s.isDecoy);
+    const found = targets.filter((s) => s.investigated).length;
+    loseStats.textContent = `Score: ${score} | Sources Found: ${found}/${targets.length}`;
     investigationModal.classList.add("hidden");
     pauseModal.classList.add("hidden");
     loseModal.classList.remove("hidden");
@@ -566,10 +572,12 @@
 
           unlockNextLevel(selectedLevel);
           statusText.textContent = `Status: Level ${selectedLevel} Cleared!`;
-          completeTitle.textContent =
-            selectedLevel >= TOTAL_LEVELS
-              ? "All Cases Solved! Victory!"
-              : `Level ${selectedLevel} Complete!`;
+          const isFinal = selectedLevel >= TOTAL_LEVELS;
+          completeCard.classList.toggle("final-victory-card", isFinal);
+          completeBadge.textContent = isFinal ? "\uD83C\uDFC6 Grand Victory" : "Case Solved";
+          completeTitle.textContent = isFinal
+            ? "All Cases Solved! Victory!"
+            : `Level ${selectedLevel} Complete!`;
           completeSummary.textContent =
             selectedLevel >= TOTAL_LEVELS
               ? "Congratulations, Pollution Detective! You solved the Ultimate Pollution Mystery and restored every ecosystem."
