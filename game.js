@@ -102,6 +102,11 @@
         { x: 445, y: 420, label: "Oil Sheen on River" },
         { x: 750, y: 375, label: "Drainage Pipe" },
       ],
+      trails: [
+        { from: { x: 775, y: 295 }, to: { x: 750, y: 375 }, type: "air" },
+        { from: { x: 750, y: 375 }, to: { x: 445, y: 420 }, type: "water" },
+        { from: { x: 445, y: 420 }, to: { x: 190, y: 445 }, type: "land" },
+      ],
     },
     2: {
       name: "Industrial Harbor",
@@ -126,6 +131,11 @@
         { x: 145, y: 380, label: "Rusty Chemical Drums" },
         { x: 320, y: 375, label: "Smokestack Soot" },
         { x: 540, y: 465, label: "Harbor Fuel Leak" },
+      ],
+      trails: [
+        { from: { x: 315, y: 275 }, to: { x: 320, y: 375 }, type: "air" },
+        { from: { x: 145, y: 380 }, to: { x: 540, y: 465 }, type: "water" },
+        { from: { x: 145, y: 320 }, to: { x: 145, y: 380 }, type: "land" },
       ],
     },
     3: {
@@ -153,6 +163,11 @@
         { x: 412, y: 460, label: "Overflowing Dumpster" },
         { x: 690, y: 430, label: "Storm Drain Runoff" },
       ],
+      trails: [
+        { from: { x: 140, y: 265 }, to: { x: 150, y: 410 }, type: "air" },
+        { from: { x: 150, y: 410 }, to: { x: 412, y: 460 }, type: "land" },
+        { from: { x: 412, y: 460 }, to: { x: 690, y: 430 }, type: "water" },
+      ],
     },
     4: {
       name: "Chemical Valley",
@@ -174,6 +189,11 @@
         { x: 315, y: 415, label: "Greenish River Foam" },
         { x: 580, y: 385, label: "Leaking Vat" },
         { x: 750, y: 455, label: "Buried Waste" },
+      ],
+      trails: [
+        { from: { x: 580, y: 275 }, to: { x: 580, y: 385 }, type: "air" },
+        { from: { x: 580, y: 385 }, to: { x: 315, y: 415 }, type: "water" },
+        { from: { x: 580, y: 385 }, to: { x: 750, y: 455 }, type: "land" },
       ],
     },
     5: {
@@ -197,6 +217,11 @@
         { x: 330, y: 390, label: "Ash Pile" },
         { x: 615, y: 470, label: "Sludge Outflow" },
       ],
+      trails: [
+        { from: { x: 295, y: 270 }, to: { x: 330, y: 390 }, type: "air" },
+        { from: { x: 330, y: 390 }, to: { x: 180, y: 445 }, type: "land" },
+        { from: { x: 330, y: 390 }, to: { x: 615, y: 470 }, type: "water" },
+      ],
     },
     6: {
       name: "Oceanic Dead Zone",
@@ -215,6 +240,11 @@
         { x: 165, y: 410, label: "Plastic Netting" },
         { x: 455, y: 405, label: "Massive Oil Slick" },
         { x: 745, y: 430, label: "Chemical Outfall" },
+      ],
+      trails: [
+        { from: { x: 155, y: 275 }, to: { x: 165, y: 410 }, type: "air" },
+        { from: { x: 165, y: 410 }, to: { x: 455, y: 405 }, type: "water" },
+        { from: { x: 745, y: 350 }, to: { x: 745, y: 430 }, type: "land" },
       ],
     },
   };
@@ -581,6 +611,51 @@
     }
   }
 
+  function drawTrails(trails, time) {
+    if (!trails) return;
+
+    for (const t of trails) {
+      ctx.save();
+      ctx.lineCap = "round";
+
+      if (t.type === "air") {
+        // Wavy smoke-like air pollution trail
+        ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+        ctx.lineWidth = 5;
+        ctx.setLineDash([10, 12]);
+        ctx.lineDashOffset = -time * 24;
+        ctx.beginPath();
+        ctx.moveTo(t.from.x, t.from.y);
+        const midX = (t.from.x + t.to.x) / 2 + Math.sin(time * 2) * 14;
+        const midY = (t.from.y + t.to.y) / 2 - 14;
+        ctx.quadraticCurveTo(midX, midY, t.to.x, t.to.y);
+        ctx.stroke();
+      } else if (t.type === "water") {
+        // Flowing oil/chemical water pollution trail
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+        ctx.lineWidth = 6;
+        ctx.setLineDash([14, 10]);
+        ctx.lineDashOffset = -time * 30;
+        ctx.beginPath();
+        ctx.moveTo(t.from.x, t.from.y);
+        ctx.lineTo(t.to.x, t.to.y);
+        ctx.stroke();
+      } else {
+        // Dotted toxic land pollution trail
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.7)";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([4, 10]);
+        ctx.lineDashOffset = -time * 16;
+        ctx.beginPath();
+        ctx.moveTo(t.from.x, t.from.y);
+        ctx.lineTo(t.to.x, t.to.y);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
   function drawSuspectSpots(spots, time) {
     for (const s of spots) {
       if (!s.revealed) {
@@ -896,6 +971,7 @@
     drawParticles();
 
     if (screenState === "playing") {
+      drawTrails(map.trails, time);
       drawSuspectSpots(map.suspectSpots, time);
       drawScanner();
       drawPlayer();
